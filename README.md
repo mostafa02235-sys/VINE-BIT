@@ -73,7 +73,8 @@ test build on an Android emulator, starts it, moves and shoots by touch, and sav
 ## Known issues
 
 - Not yet tested on a physical phone. FPS, heat and battery use are unmeasured.
-- In the Android emulator, 3D textures look paler than on desktop. Needs a check on a real phone.
+- In the Android emulator, 3D textures look paler than on desktop. The same exported textures look right on a desktop
+  renderer, which points to the emulator; it still needs a check on a real phone.
 - Android frame pacing is switched off (`project.godot`): with it on, the game froze in the emulator.
 - Scene assets load on the main thread on purpose (`systems/scene_assets.gd`): threaded loading froze Vulkan.
 - The worker pool is fixed at eight threads (`project.godot`): with two, Godot 4.6 can lock up while compiling hero shaders.

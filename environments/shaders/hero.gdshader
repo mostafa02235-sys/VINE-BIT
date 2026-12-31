@@ -34,7 +34,7 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_depth * (FRONT_FACING ? 1.0 : -1.0);
 	float pulse = sin(op.y * 7.0 - op.x * 5.0 - TIME * flow_speed * 3.0) * 0.5 + 0.5;
 	pulse = pow(pulse, 6.0) * 1.9 + 0.62;
-	float near = mix(1.0, smoothstep(0.24, 0.50, length(VERTEX)), first_person);
+	float near = mix(1.0, smoothstep(0.24 * first_person, 0.50 * first_person, length(VERTEX)), step(0.5, first_person));
 	ALBEDO = a * near;
 	AO = orm.r;
 	AO_LIGHT_AFFECT = 0.35;
