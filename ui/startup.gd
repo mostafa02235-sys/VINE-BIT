@@ -1,5 +1,5 @@
 extends Control
-## Startup: animated logo, drifting bits, real threaded loading of the lobby, fade into it.
+## Startup: animated logo, drifting bits, real loading of the lobby, fade into it.
 
 var _logo := VineLogo.new()
 var _bar: ProgressBar
@@ -7,6 +7,8 @@ var _pct: Label
 var _time := 0.0
 var _shown := 0.0
 var _done := false
+var _assets := SceneAssets.new(Router.LOBBY)
+var _loaded := false
 
 
 func _ready() -> void:
@@ -38,7 +40,6 @@ func _ready() -> void:
 	create_tween().tween_property(box, "modulate:a", 1.0, 0.5).set_delay(0.5)
 	resized.connect(_place)
 	_place()
-	ResourceLoader.load_threaded_request(Router.LOBBY)
 
 
 func _place() -> void:
@@ -75,21 +76,21 @@ func _process(delta: float) -> void:
 	_logo.t = clampf(_time / 1.7, 0, 1)
 	if _done:
 		return
-	var pr := []
-	var st := ResourceLoader.load_threaded_get_status(Router.LOBBY, pr)
-	_shown = move_toward(_shown, pr[0] * 100.0, delta * 160.0)
+	if not _loaded and _time > 0.3:
+		_loaded = _assets.step()
+	_shown = move_toward(_shown, _assets.progress() * 100.0, delta * 160.0)
 	_bar.value = _shown
 	_pct.text = "Loading %d%%" % int(_shown)
-	if st == ResourceLoader.THREAD_LOAD_LOADED and _time > 2.3 and _shown >= 99.0:
-		_done = true
-		_enter()
-	elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+	if _loaded and _assets.scene() == null:
 		_pct.text = "The lobby could not be loaded. Please reinstall the game."
 		_done = true
+	elif _loaded and _time > 2.3 and _shown >= 99.0:
+		_done = true
+		_enter()
 
 
 func _enter() -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.4)
 	await tw.finished
-	Router.swap(ResourceLoader.load_threaded_get(Router.LOBBY))
+	Router.swap(_assets.scene())

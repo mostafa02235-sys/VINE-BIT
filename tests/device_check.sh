@@ -7,15 +7,17 @@ mkdir -p device; pip install --quiet --break-system-packages pillow 2>/dev/null 
 ok() { echo "PASS  $1"; }
 bad() { echo "FAIL  $1"; fails=$((fails + 1)); }
 log() { adb logcat -d -s godot; }
-scene() { for i in $(seq 1 "$2"); do log | grep -q "scene ready: $1" && { ok "$1 ready after about ${i}s"; return; }; sleep 1; done; bad "$1 did not open within $2 s"; }
+scene() { for i in $(seq 1 "$2"); do log | grep -q "scene ready: $1" && { ok "$1 ready after about ${i}s"; return; }; sleep 1; done; bad "$1 did not open within $2 s"; trace; }
+# native stack of a stuck game: shows what every thread is waiting for
+trace() { adb root >/dev/null; sleep 3; adb shell debuggerd -b "\$(pidof $P)" > "device/stack_$(date +%s).txt" 2>&1; }
 adb shell wm size 720x1560; adb shell wm density 280
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -G 4M; adb logcat -c
 adb install -r "$APK" || exit 1
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 || exit 1
-scene Lobby 180; sleep 12
+scene Lobby 120; sleep 12
 adb shell input tap 1375 650                 # PLAY
-scene VineArena 240; sleep 12
+scene VineArena 180; sleep 12
 adb shell input swipe 196 540 196 440 6000   # move forward
 sleep 6
 adb shell input swipe 1370 545 1372 545 9000 # hold attack

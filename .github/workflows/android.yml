@@ -152,13 +152,16 @@ jobs:
         run: |
           sed -i 's/^architectures\/x86_64=.*/architectures\/x86_64=true/; s/^architectures\/arm\(.*\)=true/architectures\/arm\1=false/; s/^custom_features=.*/custom_features="device_check"/' export_presets.cfg
           timeout 900 ~/godot/godot --headless --path . --export-debug "Android" build/emulator-test.apk > export_x86.log 2>&1
-          test -s build/emulator-test.apk
+          sed -i 's/^\[display\]$/[display]\n\nwindow\/frame_pacing\/android\/enable_frame_pacing=false/' project.godot
+          timeout 900 ~/godot/godot --headless --path . --export-debug "Android" build/emulator-nopacing.apk > export_x86b.log 2>&1
+          mv build/emulator-test.apk build/emulator-pacing.apk
+          test -s build/emulator-pacing.apk && test -s build/emulator-nopacing.apk
 
       - name: Hand over emulator build
         uses: actions/upload-artifact@v7
         with:
           name: emulator-test-build
-          path: build/emulator-test.apk
+          path: build/emulator-*.apk
           retention-days: 1
 
       - name: Upload logs on failure
@@ -169,7 +172,11 @@ jobs:
           path: "*.log"
 
   device-check:
-    name: Play on an Android emulator
+    name: Play on an Android emulator (${{ matrix.v }})
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [pacing, nopacing]
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -193,9 +200,9 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tests/device_check.sh emulator-test.apk
+          script: bash tests/device_check.sh emulator-${{ matrix.v }}.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: device-check
+          name: device-check-${{ matrix.v }}
           path: device/

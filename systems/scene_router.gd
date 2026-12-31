@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Autoload "Router". Fades out, streams the next scene on a thread with real progress, fades in.
+## Autoload "Router". Fades out, streams the next scene with real progress, fades in.
 
 signal scene_ready(path: String)
 
@@ -52,20 +52,16 @@ func go(path: String, title := "", tip := "") -> void:
 	var tw := create_tween()
 	tw.tween_property(_shade, "modulate:a", 1.0, 0.25)
 	await tw.finished
-	ResourceLoader.load_threaded_request(path)
-	var progress := []
-	while true:
-		var st := ResourceLoader.load_threaded_get_status(path, progress)
-		_bar.value = lerpf(_bar.value, progress[0] * 80.0, 0.35)
-		if st == ResourceLoader.THREAD_LOAD_LOADED:
-			break
-		if st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			push_error("Could not load " + path)
-			busy = false
-			_shade.visible = false
-			return
+	var assets := SceneAssets.new(path)
+	while not assets.step():
+		_bar.value = assets.progress() * 80.0
 		await get_tree().process_frame
-	await swap(ResourceLoader.load_threaded_get(path))
+	if assets.scene() == null:
+		push_error("Could not load " + path)
+		busy = false
+		_shade.visible = false
+		return
+	await swap(assets.scene())
 	scene_ready.emit(path)
 
 
