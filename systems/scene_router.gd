@@ -90,3 +90,4 @@ func swap(scene: PackedScene) -> void:
 	await tw.finished
 	_shade.visible = false
 	busy = false
+	print("[vinebit] scene ready: ", get_tree().current_scene.name)
