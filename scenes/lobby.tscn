@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://maps/lobby/lobby.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/heroes/striker.tres" id="p0"]
+[ext_resource type="PackedScene" path="res://environments/models/lobby_platform.glb" id="p1"]
+[ext_resource type="PackedScene" path="res://environments/models/city_tower_0.glb" id="p2"]
+[ext_resource type="PackedScene" path="res://environments/models/city_tower_1.glb" id="p3"]
+[ext_resource type="PackedScene" path="res://environments/models/city_tower_2.glb" id="p4"]
+[ext_resource type="PackedScene" path="res://environments/models/city_tower_3.glb" id="p5"]
+[ext_resource type="PackedScene" path="res://environments/models/vine_spire.glb" id="p6"]
+[ext_resource type="PackedScene" path="res://environments/models/hover_car.glb" id="p7"]
+
+[node name="Lobby" type="Node3D"]
+script = ExtResource("1")
+metadata/preload = [ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5"), ExtResource("p6"), ExtResource("p7")]

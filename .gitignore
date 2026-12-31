@@ -1,0 +1,8 @@
+.godot/
+build/
+*.keystore
+*.jks
+android/
+*.blend1
+__pycache__/
+export_credentials.cfg

@@ -1,0 +1,532 @@
+extends Node3D
+## Main lobby: 3D stage plus menu UI.
+
+const PANELS := ["Heroes", "Modes", "Missions", "Inventory"]
+
+var stage := LobbyStage.new()
+var _layer := CanvasLayer.new()
+var _root := Control.new()
+var _ui := Control.new()
+var _touch := Control.new()
+var _xp: ProgressBar
+var _name: Label
+var _level: Label
+var _bits: Label
+var _mode_label: Label
+var _notice_dot: Control
+var _inspect_bar: Control
+var _overlay: Control
+var _fingers := {}
+var _built := false
+
+
+func is_built() -> bool:
+	return _built
+
+
+func _ready() -> void:
+	Sfx.pad(true)
+	add_child(stage)
+	add_child(_layer)
+	_root.theme = UIKit.theme()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layer.add_child(_root)
+	var shade := TextureRect.new() # darkens the edges so labels stay readable over the city
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.30, 0.70, 1.0])
+	g.colors = PackedColorArray([Color(0.01, 0.03, 0.03, 0.72), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.01, 0.03, 0.03, 0.72)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	shade.texture = gt
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_touch.gui_input.connect(_on_stage_input)
+	_root.add_child(_touch)
+	_root.add_child(_ui)
+	_ui.add_child(shade)
+	var safe := Control.new()
+	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(safe)
+	UIKit.fit_safe_area(safe)
+	_build_profile(safe)
+	_build_top_right(safe)
+	_build_left(safe)
+	_build_right(safe)
+	_build_play(safe)
+	_build_hero_tag(safe)
+	_build_inspect_bar()
+	GameState.profile_changed.connect(_refresh)
+	_refresh()
+	_built = true
+
+
+func _exit_tree() -> void:
+	Sfx.pad(false)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
+		if _overlay:
+			_close_overlay()
+		elif stage.inspecting:
+			_set_inspect(false)
+		else:
+			GameState.save_profile()
+			get_tree().quit()
+
+
+# ------------------------------------------------------------ layout blocks
+func _build_profile(p: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	p.add_child(row)
+	var av := Panel.new()
+	av.custom_minimum_size = Vector2(74, 74)
+	av.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	av.add_theme_stylebox_override("panel", UIKit.plate(Color(0.32, 0.05, 0.05), 0, 10, UIKit.GREEN, 3))
+	row.add_child(av)
+	var pic := TextureRect.new()
+	pic.texture = load("res://ui/avatars/striker.png")
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	av.add_child(pic)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(v)
+	_name = UIKit.label("", 30, UIKit.WHITE, false, "bold")
+	v.add_child(_name)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	v.add_child(h)
+	_level = UIKit.label("", 20, UIKit.GREEN, false, "bold")
+	h.add_child(_level)
+	_xp = UIKit.bar(UIKit.GREEN, 10)
+	_xp.custom_minimum_size.x = 150
+	_xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(_xp)
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for s in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	b.pressed.connect(_open_profile)
+	av.add_child(b)
+	UIKit.pop_in(row, Vector2(-40, 0), 0.05)
+
+
+func _build_top_right(p: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.add_child(row)
+	var cur := PanelContainer.new()
+	cur.add_theme_stylebox_override("panel", UIKit.plate(UIKit.PLATE, 0.16, 5))
+	row.add_child(cur)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	cur.add_child(h)
+	h.add_child(UIKit.texture(UIKit.icon("bits"), 32, UIKit.GREEN))
+	_bits = UIKit.label("0", 26, UIKit.WHITE, false, "bold")
+	h.add_child(_bits)
+	var bell := UIKit.button("", "bell", false, 24, Vector2(66, 58))
+	bell.pressed.connect(_open_notifications)
+	row.add_child(bell)
+	_notice_dot = ColorRect.new()
+	_notice_dot.color = UIKit.EMBER
+	_notice_dot.size = Vector2(12, 12)
+	_notice_dot.position = Vector2(47, 6)
+	_notice_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bell.add_child(_notice_dot)
+	var set_b := UIKit.button("", "settings", false, 26, Vector2(66, 58))
+	set_b.name = "SettingsButton"
+	set_b.pressed.connect(func() -> void: _root.add_child(SettingsPanel.new()))
+	row.add_child(set_b)
+
+
+func _build_left(p: Control) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	v.grow_vertical = Control.GROW_DIRECTION_BOTH
+	v.offset_top += 34
+	p.add_child(v)
+	for i in PANELS.size():
+		var n: String = PANELS[i]
+		var b := UIKit.button(n, n.to_lower(), false, 28, Vector2(236, 66))
+		b.name = n
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(Callable(self, "_open_" + n.to_lower()))
+		v.add_child(b)
+		UIKit.pop_in(b, Vector2.ZERO, 0.08 + 0.05 * i)
+
+
+func _build_right(p: Control) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	v.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	v.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	v.offset_top = 86
+	p.add_child(v)
+	var card := PanelContainer.new()
+	card.custom_minimum_size.x = 318
+	card.add_theme_stylebox_override("panel", UIKit.plate(UIKit.PLATE, 0, 8))
+	v.add_child(card)
+	var c := VBoxContainer.new()
+	c.add_theme_constant_override("separation", 4)
+	card.add_child(c)
+	c.add_child(UIKit.label("STRIKER HAS ARRIVED", 27, UIKit.WHITE, true))
+	c.add_child(_wrap("Break in his Fire Orbs at VINE ARENA: ten still targets, five on the move."))
+	var up := UIKit.button("Game updates", "news", false, 23, Vector2(318, 56))
+	up.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	up.pressed.connect(_open_updates)
+	v.add_child(up)
+	var fr := UIKit.button("Friends", "friends", false, 23, Vector2(318, 56))
+	fr.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	fr.pressed.connect(_open_friends)
+	v.add_child(fr)
+	UIKit.pop_in(v, Vector2(40, 0), 0.12)
+
+
+func _build_play(p: Control) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	v.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.add_child(v)
+	var tr := UIKit.button("Training Ground", "target", false, 24, Vector2(318, 56))
+	tr.name = "Training"
+	tr.pressed.connect(_play.bind("training"))
+	v.add_child(tr)
+	_mode_label = UIKit.label("", 22, UIKit.MUTED, false, "bold")
+	_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_mode_label)
+	var play := UIKit.button("PLAY", "", true, 62, Vector2(318, 104))
+	play.name = "Play"
+	play.pressed.connect(func() -> void:
+		Sfx.play("ui_play")
+		_play(GameState.mode_id))
+	v.add_child(play)
+	UIKit.pop_in(v, Vector2(0, 50), 0.18)
+
+
+func _build_hero_tag(p: Control) -> void:
+	var hero := HeroRegistry.hero(GameState.hero_id)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.add_child(v)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	v.add_child(h)
+	h.add_child(UIKit.label(hero.display_name, 50, UIKit.WHITE, true))
+	h.add_child(UIKit.tag(hero.role, UIKit.EMBER))
+	var ins := UIKit.button("Inspect", "inspect", false, 22, Vector2(160, 52))
+	ins.name = "Inspect"
+	ins.pressed.connect(_set_inspect.bind(true))
+	h.add_child(ins)
+	UIKit.pop_in(v, Vector2(0, 40), 0.2)
+
+
+func _build_inspect_bar() -> void:
+	_inspect_bar = Control.new()
+	_inspect_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_inspect_bar)
+	UIKit.fit_safe_area(_inspect_bar)
+	var back := UIKit.button("Back", "back", false, 26, Vector2(140, 60))
+	back.name = "Back"
+	back.pressed.connect(_set_inspect.bind(false))
+	_inspect_bar.add_child(back)
+	var hint := UIKit.label("Swipe to turn. Pinch or use the buttons to zoom.", 22, UIKit.MUTED)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hint.offset_top = 16
+	hint.add_theme_constant_override("outline_size", 8)
+	hint.add_theme_color_override("font_outline_color", Color(0, 0.05, 0.03, 0.9))
+	_inspect_bar.add_child(hint)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_inspect_bar.add_child(row)
+	for a: Array in [["–", func() -> void: stage.change_zoom(-0.34)], ["Emote", func() -> void: stage.play_unique_idle()], ["+", func() -> void: stage.change_zoom(0.34)]]:
+		var b := UIKit.button(a[0], "", false, 30, Vector2(96, 60))
+		b.pressed.connect(a[1])
+		row.add_child(b)
+	_inspect_bar.visible = false
+
+
+func _set_inspect(on: bool) -> void:
+	stage.inspecting = on
+	stage.zoom = 0.0
+	_inspect_bar.visible = on
+	var tw := create_tween()
+	if not on:
+		_ui.visible = true
+	tw.tween_property(_ui, "modulate:a", 0.0 if on else 1.0, 0.22)
+	if on:
+		tw.tween_callback(func() -> void: _ui.visible = false)
+
+
+func _refresh() -> void:
+	_name.text = GameState.username
+	_level.text = "Level %d" % GameState.level
+	_xp.max_value = GameState.xp_needed()
+	_xp.value = GameState.xp
+	_bits.text = str(GameState.bits)
+	var m := HeroRegistry.mode(GameState.mode_id)
+	_mode_label.text = "%s – %s" % [m.name, m.map]
+	_notice_dot.visible = GameState.MISSIONS.any(GameState.mission_ready)
+
+
+# ------------------------------------------------------------ stage gestures
+func _on_stage_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			_fingers[e.index] = e.position
+		else:
+			_fingers.erase(e.index)
+		stage.touching = not _fingers.is_empty()
+	elif e is InputEventScreenDrag:
+		if _fingers.size() >= 2:
+			var other := Vector2.ZERO
+			for i: int in _fingers:
+				if i != e.index:
+					other = _fingers[i]
+			var before: float = (_fingers.get(e.index, e.position) as Vector2).distance_to(other)
+			stage.change_zoom((e.position.distance_to(other) - before) * 0.0032)
+		else:
+			stage.rotate_hero(e.relative.x)
+		_fingers[e.index] = e.position
+	elif e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			stage.change_zoom(0.12)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			stage.change_zoom(-0.12)
+
+
+func _play(mode_id: String) -> void:
+	var m := HeroRegistry.mode(mode_id)
+	if m.available:
+		Router.go(m.scene, m.map, "Hold the attack button and drag to aim while you fire.")
+
+
+# ------------------------------------------------------------ overlays
+func _overlay_box(title: String, width := 900.0) -> VBoxContainer:
+	_close_overlay()
+	var dim := ColorRect.new()
+	dim.color = Color(0.005, 0.02, 0.018, 0.78)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(dim)
+	_overlay = dim
+	dim.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			_close_overlay())
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.plate(Color(0.02, 0.055, 0.047, 0.98), 0, 10, Color(UIKit.GREEN, 0.35), 2))
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.custom_minimum_size.x = width
+	dim.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	var h := HBoxContainer.new()
+	v.add_child(h)
+	var t := UIKit.label(title, 42, UIKit.WHITE, true)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(t)
+	var x := UIKit.button("", "close", false, 22, Vector2(62, 56))
+	x.name = "Close"
+	x.pressed.connect(_close_overlay)
+	h.add_child(x)
+	dim.modulate.a = 0.0
+	create_tween().tween_property(dim, "modulate:a", 1.0, 0.16)
+	return v
+
+
+func _close_overlay() -> void:
+	if _overlay:
+		_overlay.queue_free()
+		_overlay = null
+
+
+func _wrap(text: String, size := 21, color := UIKit.MUTED) -> Label:
+	var l := UIKit.label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 200
+	return l
+
+
+func _card(parent: Control, hi := false) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", UIKit.plate(Color(1, 1, 1, 0.05), 0, 8, UIKit.GREEN if hi else Color.TRANSPARENT, 2 if hi else 0))
+	parent.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	p.add_child(v)
+	return v
+
+
+func _coming_soon(title: String, icon_name: String, text: String) -> void:
+	var v := _overlay_box(title, 620)
+	var c := _card(v)
+	c.add_child(UIKit.texture(UIKit.icon(icon_name), 84, Color(UIKit.GREEN, 0.7)))
+	var row := CenterContainer.new()
+	row.add_child(UIKit.tag("Coming soon"))
+	c.add_child(row)
+	var l := _wrap(text, 23)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c.add_child(l)
+
+
+func _open_heroes() -> void:
+	var hero := HeroRegistry.hero("striker")
+	var v := _overlay_box("HEROES", 1080)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	var c := _card(row, true)
+	c.get_parent().size_flags_stretch_ratio = 2.6
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	c.add_child(h)
+	h.add_child(UIKit.label(hero.display_name, 38, UIKit.WHITE, true))
+	h.add_child(UIKit.tag(hero.role, UIKit.EMBER))
+	h.add_child(UIKit.tag("Selected"))
+	c.add_child(_wrap(hero.description))
+	c.add_child(UIKit.label("%d HP     %d m/s run     %d m/s sprint" % [hero.max_health, hero.walk_speed, hero.sprint_speed], 22, UIKit.WHITE, false, "bold"))
+	for a: AbilityData in [hero.primary] + Array(hero.abilities):
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 12)
+		c.add_child(r)
+		r.add_child(UIKit.texture(a.icon, 34, UIKit.EMBER if not a.locked else Color(UIKit.WHITE, 0.4)))
+		var tx := VBoxContainer.new()
+		tx.add_theme_constant_override("separation", -2)
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(tx)
+		tx.add_child(UIKit.label(a.display_name, 22, UIKit.WHITE, false, "bold"))
+		tx.add_child(_wrap(a.description, 18))
+		if a.locked:
+			r.add_child(UIKit.tag("Coming soon", UIKit.GOLD))
+	for i in 2:
+		var s := _card(row)
+		(s.get_parent() as Control).custom_minimum_size.x = 170
+		s.alignment = BoxContainer.ALIGNMENT_CENTER
+		s.add_child(UIKit.texture(UIKit.icon("heroes"), 96, Color(1, 1, 1, 0.14)))
+		var cc := CenterContainer.new()
+		cc.add_child(UIKit.tag("Coming soon"))
+		s.add_child(cc)
+
+
+func _open_modes() -> void:
+	var v := _overlay_box("MODES", 860)
+	for m: Dictionary in HeroRegistry.MODES:
+		var c := _card(v, m.id == GameState.mode_id)
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 16)
+		c.add_child(r)
+		var tx := VBoxContainer.new()
+		tx.add_theme_constant_override("separation", 0)
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(tx)
+		tx.add_child(UIKit.label(m.name, 27, UIKit.WHITE if m.available else Color(UIKit.WHITE, 0.55), false, "bold"))
+		tx.add_child(UIKit.label(m.desc, 20, UIKit.MUTED))
+		if m.available:
+			var b := UIKit.button("Play", "", true, 24, Vector2(130, 52))
+			b.pressed.connect(func() -> void:
+				GameState.mode_id = m.id
+				GameState.save_profile()
+				_close_overlay()
+				_play(m.id))
+			r.add_child(b)
+		else:
+			r.add_child(UIKit.tag("Coming soon"))
+
+
+func _open_missions() -> void:
+	var v := _overlay_box("MISSIONS", 860)
+	for m: Dictionary in GameState.MISSIONS:
+		var ready_now := GameState.mission_ready(m)
+		var c := _card(v, ready_now)
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 18)
+		c.add_child(r)
+		var tx := VBoxContainer.new()
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(tx)
+		tx.add_child(UIKit.label(m.title, 26, UIKit.WHITE, false, "bold"))
+		var n: int = mini(int(GameState.stats.get(m.stat, 0)), m.goal)
+		tx.add_child(UIKit.label("%s  (%d / %d)" % [m.desc, n, m.goal], 20, UIKit.MUTED))
+		var b := UIKit.bar(UIKit.GREEN, 8)
+		b.max_value = m.goal
+		b.value = n
+		tx.add_child(b)
+		if GameState.claimed.has(m.id):
+			r.add_child(UIKit.tag("Claimed", UIKit.MUTED))
+		else:
+			var cl := UIKit.button("Claim %d" % m.bits, "bits", ready_now, 22, Vector2(170, 52))
+			cl.disabled = not ready_now
+			cl.pressed.connect(func() -> void:
+				GameState.claim(m)
+				_open_missions())
+			r.add_child(cl)
+
+
+func _open_inventory() -> void:
+	_coming_soon("INVENTORY", "inventory", "Skins, orb styles and emotes will live here once customization arrives.")
+
+
+func _open_friends() -> void:
+	_coming_soon("FRIENDS", "friends", "Friends and parties arrive together with online play. This version is fully offline.")
+
+
+func _open_updates() -> void:
+	var v := _overlay_box("GAME UPDATES", 760)
+	for u: Array in [["Version 0.1 – Phase 1", "STRIKER, Fire Orbs, VINE ARENA, third and first person, full settings."], ["Next", "Fire Dash, Ricochet Orb and Shadow Ghost, then a second hero."], ["Later", "Online play, team modes and Battle Royale."]]:
+		var c := _card(v)
+		c.add_child(UIKit.label(u[0], 26, UIKit.GREEN, false, "bold"))
+		c.add_child(_wrap(u[1]))
+
+
+func _open_notifications() -> void:
+	var v := _overlay_box("NOTIFICATIONS", 680)
+	var any := false
+	for m: Dictionary in GameState.MISSIONS:
+		if GameState.mission_ready(m):
+			any = true
+			var c := _card(v, true)
+			c.add_child(UIKit.label("%s complete" % m.title, 26, UIKit.WHITE, false, "bold"))
+			c.add_child(_wrap("Your reward is waiting in Missions."))
+	if not any:
+		_card(v).add_child(_wrap("Nothing new. Finish a mission in the Training Ground and its reward shows up here.", 23))
+
+
+func _open_profile() -> void:
+	var v := _overlay_box("PROFILE", 640)
+	var c := _card(v)
+	c.add_child(UIKit.label("Username", 22, UIKit.MUTED))
+	var e := LineEdit.new()
+	e.text = GameState.username
+	e.max_length = 14
+	e.add_theme_font_size_override("font_size", 28)
+	c.add_child(e)
+	var s: Dictionary = GameState.stats
+	c.add_child(UIKit.label("%d eliminations     %d hits     %d damage" % [s.eliminations, s.hits, s.damage], 22, UIKit.WHITE, false, "bold"))
+	var b := UIKit.button("Save name", "", true, 24, Vector2(200, 56))
+	b.pressed.connect(func() -> void:
+		GameState.set_username(e.text)
+		GameState.save_profile()
+		_close_overlay())
+	v.add_child(b)
