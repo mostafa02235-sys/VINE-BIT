@@ -16,6 +16,8 @@ var _tip: Label
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.has_feature("device_check"):
+		add_child(DeviceProbe.new())
 	_shade = ColorRect.new()
 	_shade.color = UIKit.INK
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

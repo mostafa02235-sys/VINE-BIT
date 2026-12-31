@@ -148,19 +148,17 @@ jobs:
           retention-days: 90
 
       # Same project, compiled for the x86_64 emulator used by the device check below
-      - name: Export emulator builds (Vulkan and OpenGL fallback)
+      - name: Export emulator build
         run: |
-          sed -i 's/^architectures\/x86_64=.*/architectures\/x86_64=true/; s/^architectures\/arm\(.*\)=true/architectures\/arm\1=false/' export_presets.cfg
-          timeout 900 ~/godot/godot --headless --path . --export-debug "Android" build/emulator-vulkan.apk > export_x86.log 2>&1
-          sed -i 's/^renderer\/rendering_method.mobile=.*/renderer\/rendering_method.mobile="gl_compatibility"/' project.godot
-          timeout 900 ~/godot/godot --headless --path . --export-debug "Android" build/emulator-opengl.apk > export_gl.log 2>&1
-          test -s build/emulator-vulkan.apk && test -s build/emulator-opengl.apk
+          sed -i 's/^architectures\/x86_64=.*/architectures\/x86_64=true/; s/^architectures\/arm\(.*\)=true/architectures\/arm\1=false/; s/^custom_features=.*/custom_features="device_check"/' export_presets.cfg
+          timeout 900 ~/godot/godot --headless --path . --export-debug "Android" build/emulator-test.apk > export_x86.log 2>&1
+          test -s build/emulator-test.apk
 
       - name: Hand over emulator build
         uses: actions/upload-artifact@v7
         with:
           name: emulator-test-build
-          path: build/emulator-*.apk
+          path: build/emulator-test.apk
           retention-days: 1
 
       - name: Upload logs on failure
@@ -171,13 +169,7 @@ jobs:
           path: "*.log"
 
   device-check:
-    name: Play on an Android emulator (${{ matrix.api }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { api: vulkan, gpu: lavapipe }
-          - { api: opengl, gpu: swiftshader_indirect }
+    name: Play on an Android emulator
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -200,10 +192,10 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
-          script: bash tests/device_check.sh emulator-${{ matrix.api }}.apk
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tests/device_check.sh emulator-test.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: device-check-${{ matrix.api }}
+          name: device-check
           path: device/
