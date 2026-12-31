@@ -31,6 +31,8 @@ var _beams: Array[Node3D] = []
 var _probe := ReflectionProbe.new()
 var _glint: OmniLight3D
 var _smile_in := 3.0
+var _soft: Array[SpotLight3D] = []
+var _face_y := 1.60
 
 
 func _ready() -> void:
@@ -79,9 +81,11 @@ func _build_environment() -> void:
 	we.environment = _env
 	add_child(we)
 	_key = _spot(Vector3(2.6, 4.6, 4.2), Color(1.0, 0.95, 0.88), 24.0, true)
-	_spot(Vector3(-3.6, 3.0, -3.0), Color(0.30, 1.0, 0.62), 22.0)
+	_soft = [_spot(Vector3(-3.6, 3.0, -3.0), Color(0.30, 1.0, 0.62), 22.0)]
 	_lights = [_spot(Vector3(3.8, 2.4, -2.8), Color(1.0, 0.25, 0.12), 20.0)]
-	_spot(Vector3(-3.2, 1.6, 3.6), Color(0.66, 0.62, 1.0), 8.0)
+	_soft.append(_spot(Vector3(-3.2, 1.6, 3.6), Color(0.66, 0.62, 1.0), 8.0))
+	for l in _soft:
+		l.set_meta("full", l.light_energy)
 	# a small light close to the lens puts the spark in the eyes
 	_glint = OmniLight3D.new()
 	_glint.omni_range = 5.0
@@ -275,6 +279,10 @@ func show_hero(data: HeroData, animated := true) -> void:
 		l.light_color = data.accent
 		l.light_energy = 20.0 * data.lobby_light
 	_key.light_energy = 24.0 * data.lobby_light
+	for l in _soft:
+		l.light_energy = float(l.get_meta("full")) * minf(data.lobby_light * 1.4, 1.0)
+	var head := visual.skeleton.find_bone("Head")
+	_face_y = visual.skeleton.get_bone_global_rest(head).origin.y * data.model_scale + 0.02
 	_fx.set_shader_parameter("color", data.accent.lerp(Color(0.2, 1.0, 0.45), 0.25))
 	weapon_view = false
 	_idle_in = randf_range(6.0, 9.0)
@@ -388,7 +396,7 @@ func _update_camera(delta: float) -> void:
 	_framing_now = lerpf(_framing_now, framing, k)
 	_inspect_now = lerpf(_inspect_now, 1.0 if inspecting else 0.0, k)
 	var dist := lerpf(lerpf(4.7, 3.9, _inspect_now), 1.35, _zoom_now)
-	var y := lerpf(0.98, 1.60, _zoom_now)
+	var y := lerpf(0.98, _face_y, _zoom_now)
 	_weapon_now = lerpf(_weapon_now, 1.0 if weapon_view else 0.0, k)
 	dist = lerpf(dist, 1.9, _weapon_now)
 	y = lerpf(y, 1.18, _weapon_now)

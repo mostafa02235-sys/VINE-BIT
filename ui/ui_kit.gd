@@ -33,6 +33,8 @@ static func font(kind := "bold") -> Font:
 
 
 static func icon(n: String) -> Texture2D:
+	if n == "back" and Localization.is_rtl():
+		n = "forward"
 	return load("res://ui/icons/%s.svg" % n)
 
 

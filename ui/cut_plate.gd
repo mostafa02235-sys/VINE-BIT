@@ -34,7 +34,9 @@ func _draw(ci: RID, r: Rect2) -> void:
 	for p in pts:
 		cols.append(top.lerp(bottom, (p.y - a.y) / maxf(r.size.y, 1.0)))
 	RenderingServer.canvas_item_add_polygon(ci, pts, cols)
-	if accent.a > 0.0:
+	if accent.a > 0.0 and Localization.is_rtl():
+		RenderingServer.canvas_item_add_polygon(ci, PackedVector2Array([Vector2(b.x - 4, a.y), Vector2(b.x, a.y), Vector2(b.x, b.y - c), Vector2(b.x - 4, b.y - c + 4)]), PackedColorArray([accent]))
+	elif accent.a > 0.0:
 		RenderingServer.canvas_item_add_polygon(ci, PackedVector2Array([Vector2(a.x, a.y + c), Vector2(a.x + 4, a.y + c - 4), Vector2(a.x + 4, b.y), Vector2(a.x, b.y)]), PackedColorArray([accent]))
 	if border.a > 0.0 and border_width > 0.0:
 		pts.append(pts[0])

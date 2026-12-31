@@ -6,10 +6,10 @@ uniform vec3 tint : source_color = vec3(0.22, 1.0, 0.48);
 uniform vec3 tint_b : source_color = vec3(0.25, 0.75, 1.0);
 uniform float wide = 0.0;
 uniform float strength = 1.0;
-varying vec3 wp;
-void vertex() { wp = MODEL_MATRIX[3].xyz + VERTEX * 0.02; }
+varying flat float seed;
+void vertex() { seed = fract(dot(floor(MODEL_MATRIX[3].xyz), vec3(0.37, 0.11, 0.73))); }
 void fragment() {
-	float t = TIME * 0.16 + fract(dot(floor(wp), vec3(0.37, 0.11, 0.73)));
+	float t = TIME * 0.16 + seed;
 	float page = floor(t);
 	float k = fract(t);
 	float swap = smoothstep(0.0, 0.035, k) * smoothstep(1.0, 0.965, k);

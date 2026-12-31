@@ -1,8 +1,8 @@
 # VINE BIT
 
 An original 3D hero shooter and battle royale for Android, built with Godot 4 and GDScript.
-Version **0.2.0** (Phase 2) plays offline: 3D lobby, four complete heroes, the VINE ARENA and a training
-ground with robots.
+Version **0.3.0** (The Visual Update) plays offline in English and Arabic: 3D lobby, four complete heroes, the VINE ARENA
+with four times of day and a training ground with robots. Style guide: [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md).
 
 | Hero | Role | Health | Primary | Abilities | Ultimate |
 |---|---|---|---|---|---|
@@ -14,7 +14,7 @@ ground with robots.
 ## Get the APK
 
 1. Open the **Actions** tab and pick the newest green **Build Android APK** run (sign in to GitHub first).
-2. Under **Artifacts**, download `VINE-BIT-v0.2.0.apk`.
+2. Under **Artifacts**, download `VINE-BIT-v0.3.0.apk`.
 3. Open it on your phone and allow installs from that source.
 
 Package: `com.vinebit.game` · Android 7.0 or newer · landscape · debug-signed.
@@ -28,6 +28,7 @@ Package: `com.vinebit.game` · Android 7.0 or newer · landscape · debug-signed
 | Look | Drag the right side | Drag with the mouse |
 | Attack | Hold the big button, drag it to aim (HAWK: hold to draw, let go to shoot) | F |
 | Jump / crouch / recharge | Buttons | Space / C / R |
+| Slide | Crouch while sprinting | C |
 | First / third person | Eye button | V |
 | Abilities, ultimate | Round buttons beside attack | Q, E, X |
 | Training options | Target button, top right | T |
@@ -44,6 +45,7 @@ Package: `com.vinebit.game` · Android 7.0 or newer · landscape · debug-signed
 | `maps/` | Lobby stage, VINE ARENA builder and layout, training targets |
 | `effects/` | Pooled projectiles, impacts, damage numbers |
 | `environments/`, `materials/`, `textures/`, `audio/`, `ui/` | Art, shaders, sound, interface |
+| `docs/` | Art direction guide |
 | `tools/` | Python/Blender scripts that generate the art. Not shipped in the APK |
 | `tests/` | Automated playthrough and capture tools. Not shipped in the APK |
 
@@ -60,10 +62,12 @@ Open the folder in Godot 4.6.3. The automated playthrough drives the real game w
 ```
 godot --headless --path . res://tests/smoke_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/hero_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/visual_test.tscn
 ```
 
-`hero_test` checks each hero's numbers, abilities, passive, ultimate, switching and clean-up. Every push to
-`main` runs both tests, exports the APK, verifies its signature and package ID, then installs a
+`hero_test` checks each hero's numbers, abilities, passive, ultimate, switching and clean-up. `visual_test`
+checks models, faces, cameras, every graphics option, times of day, Arabic and repeated scene changes. Every push to
+`main` runs all three, exports the APK, verifies its signature and package ID, then installs a
 test build on an Android emulator, starts it, moves and shoots by touch, and saves the rendered frames.
 
 ## Known issues
@@ -72,9 +76,12 @@ test build on an Android emulator, starts it, moves and shoots by touch, and sav
 - In the Android emulator, 3D textures look paler than on desktop. Needs a check on a real phone.
 - Android frame pacing is switched off (`project.godot`): with it on, the game froze in the emulator.
 - Scene assets load on the main thread on purpose (`systems/scene_assets.gd`): threaded loading froze Vulkan.
+- The worker pool is fixed at eight threads (`project.godot`): with two, Godot 4.6 can lock up while compiling hero shaders.
 - NOVA's shield protects teammates in the rules and in the tests, but there are no teammates to play with yet (offline).
 - Strafing turns the hips over the forward run; there are no dedicated strafe clips yet.
-- Interiors use sky light only, so they look flat.
+- Heroes are complete rebuilds on public-domain bodies; clothing is a skinned mesh plus spring bones, not cloth simulation.
+- Sword and bow hands follow the animation; there is no separate hand IK.
+- Motion blur and screen-space reflections are not offered: Godot's mobile renderer does not support them.
 
 ## Signing
 

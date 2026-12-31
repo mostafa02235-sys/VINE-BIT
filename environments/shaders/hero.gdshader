@@ -16,6 +16,7 @@ uniform float rim = 0.35;
 uniform float skin = 0.0;
 uniform float dissolve = 0.0;
 uniform float ghost = 0.0;
+uniform float first_person = 0.0; // sleeves sink into shade towards the lens, so their cut ends never show
 varying vec3 op;
 void vertex() { op = VERTEX; }
 void fragment() {
@@ -33,15 +34,16 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_depth * (FRONT_FACING ? 1.0 : -1.0);
 	float pulse = sin(op.y * 7.0 - op.x * 5.0 - TIME * flow_speed * 3.0) * 0.5 + 0.5;
 	pulse = pow(pulse, 6.0) * 1.9 + 0.62;
-	ALBEDO = a;
+	float near = mix(1.0, smoothstep(0.24, 0.50, length(VERTEX)), first_person);
+	ALBEDO = a * near;
 	AO = orm.r;
 	AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = mix(orm.g, 0.50, skin);
 	METALLIC = orm.b * (1.0 - skin);
 	SPECULAR = mix(0.45, 0.32, skin);
-	EMISSION = e * energy * mix(1.0, pulse, flow);
+	EMISSION = e * energy * mix(1.0, pulse, flow) * near;
 	// light passing through ears, nose and fingers keeps skin from looking like plastic
 	BACKLIGHT = vec3(0.30, 0.075, 0.045) * skin;
-	RIM = rim;
+	RIM = rim * near;
 	RIM_TINT = 0.45;
 }

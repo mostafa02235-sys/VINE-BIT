@@ -311,7 +311,7 @@ func _update_movement(act: bool, delta: float) -> void:
 	var mag := minf(wish.length(), 1.0)
 	sprinting = act and input.sprint and not crouching and input.move.y < -0.35 and mag > 0.5 and not input.fire
 	_slide_wait = maxf(_slide_wait - delta, 0.0)
-	if act and on_floor and sliding <= 0.0 and _slide_wait <= 0.0 and input.crouch and not crouching and Vector2(velocity.x, velocity.z).length() > hero.walk_speed * 1.12:
+	if act and on_floor and sliding <= 0.0 and _slide_wait <= 0.0 and input.crouch and Vector2(velocity.x, velocity.z).length() > hero.walk_speed * 1.12:
 		_start_slide()
 	var top := (hero.crouch_speed if crouching else (hero.sprint_speed if sprinting else hero.walk_speed)) * effects.factor("speed")
 	var target := (wish.normalized() * top * mag) if mag > 0.05 else Vector3.ZERO

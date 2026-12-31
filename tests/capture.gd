@@ -18,6 +18,7 @@ func frames(n: int) -> void:
 
 func _run() -> void:
 	var only := OS.get_environment("ONLY")
+	Settings.values.time_of_day = 1
 	Settings.use_preset(int(OS.get_environment("QUALITY")) if OS.has_environment("QUALITY") else 2)
 	Settings.set_language(OS.get_environment("GAMELANG") if OS.has_environment("GAMELANG") else "en")
 	RenderingServer.render_loop_enabled = false
@@ -123,10 +124,12 @@ func _views(p: Player) -> void:
 	if OS.has_environment("VIEWS"):
 		if OS.get_environment("VIEWS").contains("time"):
 			for i in 4:
-				Settings.set_value("time_of_day", i)
+				if OS.has_environment("HOUR") and int(OS.get_environment("HOUR")) != i:
+					continue
+				Settings.values.time_of_day = i
+				scene().apply_time()
 				await at(p, Vector3(74, 6.0, -62), -0.95, -0.02)
 				await snap("t_pond_%d" % i)
 				await at(p, Vector3(-6, 0.3, 46), -0.12, 0.02)
 				await snap("t_street_%d" % i)
-			Settings.set_value("time_of_day", 1)
 		return

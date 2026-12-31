@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.3.0 – Phase 3: The Visual Update
+
+**Heroes**
+- STRIKER rebuilt from scratch; HAWK, NOVA and RAVEN rebuilt around their old outlines. New clothing layers, straps,
+  buckles, hair, faces, normal maps, wear and glowing channels that pulse.
+- Faces blink, look around and change expression. Hair, straps, hoods and cloth swing with the movement (can be turned off).
+- Feet follow slopes and stairs, the head turns with the aim, the body leans into turns. New sprint slide, heavy landing,
+  turning on the spot and idle variations. Heroes dissolve when eliminated and form again on respawn.
+
+**Ultimates and effects**
+- All four ultimates have new openings, afterimages, lightning, particles and an optional short camera move.
+- NOVA's dome shows hexagons, ripples where it is hit and cracks as it weakens. Perfect Aim has a new targeting display.
+- Impacts depend on the surface: metal, concrete, grass, dirt, water. Marks fade away.
+
+**World**
+- VINE ARENA: detailed building fronts, roofs and furnished rooms, pavements, bridge, pines, cliffs, flowers, signs,
+  holographic boards, training equipment, lights indoors and out.
+- New sky with moving clouds and mountains, new water with depth and foam, and four times of day.
+- Lobby: rooftop headquarters over the city with adverts, searchlights and traffic. Double tap resets the view, tap for
+  a move, weapon view, entrance effect; the hero looks at you.
+
+**Interface**
+- New look for every menu, a loading screen, and Arabic with right-to-left menus.
+- 36 options in six pages, Low to Ultra plus Custom, frame limits up to what the screen supports, dynamic resolution,
+  comfort options and a performance overlay.
+- Camera: shoulder side, distance, separate first-person field of view, softer landings, heroes fade when they block the view.
+
+**Fixed while testing**
+- Loading the new hero shaders could lock up on machines with two processor cores.
+
 ## 0.2.0 – Phase 2: four heroes
 
 **Heroes**

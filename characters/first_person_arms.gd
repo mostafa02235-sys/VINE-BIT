@@ -41,6 +41,7 @@ func setup(hero: HeroData, visual: HeroVisual) -> void:
 		for k in i.mesh.get_surface_count():
 			var dressed := HeroVisual.dress_material(i.mesh.surface_get_material(k), hero) if i.visible else null
 			if dressed:
+				dressed.set_shader_parameter("first_person", 1.0)
 				i.set_surface_override_material(k, dressed)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	HeroVisual.load_clips(_anim, hero)
@@ -51,8 +52,6 @@ func setup(hero: HeroData, visual: HeroVisual) -> void:
 		_hands[s] = BoneAttachment3D.new()
 		_hands[s].bone_name = "hand_" + s
 		skeleton.add_child(_hands[s])
-	for old in _orbs:
-		old.queue_free()
 	_orbs.clear()
 	match hero.weapon:
 		"orbs":

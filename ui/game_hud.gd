@@ -34,6 +34,7 @@ var _dead: Control
 var _dead_label: Label
 var _dead_left := 0.0
 var _shots0 := 0
+var _total := 0
 var _hits0 := 0
 var _damage0 := 0
 var _ult_was_ready := false
@@ -82,6 +83,10 @@ func setup(p: Player) -> void:
 func _on_setting(k: String) -> void:
 	if k == "show_fps":
 		_fps.visible = Settings.get_value("show_fps")
+	elif k == "language":
+		_score.text = Localization.f("Eliminations %d", _total)
+		_call.text = ""
+		_toast.text = ""
 
 
 func _edge(color: Color) -> ColorRect:
@@ -252,12 +257,14 @@ func reset_stats() -> void:
 	_shots0 = GameState.stats.shots
 	_hits0 = GameState.stats.hits
 	_damage0 = GameState.stats.damage
+	_total = 0
 	_score.text = Localization.f("Eliminations %d", 0)
 	_acc.text = ""
 	_dmg.text = Localization.f("Damage %d", 0)
 
 
 func on_elimination(total: int, victim: String, xp: int) -> void:
+	_total = total
 	_score.text = Localization.f("Eliminations %d", total)
 	_toast.text = Localization.f("%s eliminated  +%d XP", [Localization.t(victim), xp])
 	_toast.add_theme_color_override("font_color", Combat.COLOR_ELIM.lightened(0.25))

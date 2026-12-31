@@ -4,6 +4,7 @@ extends "res://tests/capture.gd"
 func _run() -> void:
 	var only := OS.get_environment("ONLY")
 	GameState.hero_id = "striker"
+	Settings.values.time_of_day = 1
 	Settings.use_preset(int(OS.get_environment("QUALITY")) if OS.has_environment("QUALITY") else 2)
 	Settings.set_language(OS.get_environment("GAMELANG") if OS.has_environment("GAMELANG") else "en")
 	RenderingServer.render_loop_enabled = false
@@ -41,6 +42,15 @@ func _menu() -> void:
 		scene()._heroes.show_hero(id)
 		await frames(130)
 		await snap("m_" + id, 4)
+		if OS.has_environment("CLOSE"):
+			scene().stage.zoom = 0.95
+			scene().stage.framing = 0.0
+			scene()._heroes.visible = false
+			await frames(90)
+			await snap("c_" + id, 4)
+			scene().stage.show_weapon(true)
+			await frames(60)
+			await snap("w_" + id, 4)
 		scene()._heroes.hero_selected.emit(id)
 		scene()._heroes.close()
 		await frames(70)

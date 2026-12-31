@@ -153,10 +153,13 @@ func _build_top_right(p: Control) -> void:
 	row.add_child(bell)
 	_notice_dot = ColorRect.new()
 	_notice_dot.color = UIKit.EMBER
-	_notice_dot.size = Vector2(12, 12)
-	_notice_dot.position = Vector2(47, 6)
 	_notice_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bell.add_child(_notice_dot)
+	_notice_dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_notice_dot.offset_left = -19
+	_notice_dot.offset_right = -7
+	_notice_dot.offset_top = 6
+	_notice_dot.offset_bottom = 18
 	var set_b := UIKit.button("", "settings", false, 26, Vector2(66, 58))
 	set_b.name = "SettingsButton"
 	set_b.pressed.connect(_open_settings)
@@ -428,7 +431,7 @@ func _open_heroes() -> void:
 func _open_settings() -> void:
 	var sp := SettingsPanel.new()
 	_ui.visible = false
-	stage.framing = -2.5
+	stage.framing = -3.0
 	sp.tree_exited.connect(func() -> void:
 		if is_inside_tree():
 			_ui.visible = true
