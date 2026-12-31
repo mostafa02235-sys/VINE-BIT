@@ -57,6 +57,7 @@ func go(path: String, title := "", tip := "") -> void:
 	var tw := create_tween()
 	tw.tween_property(_shade, "modulate:a", 1.0, 0.25)
 	await tw.finished
+	get_viewport().disable_3d = true # nothing behind the loading screen needs drawing
 	var assets := SceneAssets.new(path)
 	while not assets.step():
 		_bar.value = assets.progress() * 80.0
@@ -65,6 +66,7 @@ func go(path: String, title := "", tip := "") -> void:
 		push_error("Could not load " + path)
 		busy = false
 		_shade.visible = false
+		get_viewport().disable_3d = false
 		return
 	await swap(assets.scene())
 	scene_ready.emit(path)
@@ -76,6 +78,7 @@ func swap(scene: PackedScene) -> void:
 	_shade.visible = true
 	_shade.modulate.a = 1.0
 	get_tree().paused = false
+	get_viewport().disable_3d = true
 	get_tree().change_scene_to_packed(scene)
 	await get_tree().scene_changed
 	var root := get_tree().current_scene
@@ -84,6 +87,7 @@ func swap(scene: PackedScene) -> void:
 			_bar.value = maxf(_bar.value, 80.0 + 20.0 * root.build_progress())
 		await get_tree().process_frame
 	_bar.value = 100
+	get_viewport().disable_3d = false
 	# let a few frames render behind the shade so pipelines compile unseen
 	for i in 4:
 		await get_tree().process_frame

@@ -289,6 +289,10 @@ func _gestures() -> void:
 
 func _transitions() -> void:
 	print("--- repeated scene changes")
+	Router.go(Router.ARENA, "VINE ARENA")
+	while Router.busy:
+		await get_tree().process_frame
+	check(scene().is_built() and not get_viewport().disable_3d and not Router._shade.visible, "the loading screen opens the finished map with 3D switched on")
 	var counts := []
 	for i in 3:
 		await _load("res://scenes/vine_arena.tscn")

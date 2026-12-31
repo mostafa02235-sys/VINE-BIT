@@ -18,7 +18,7 @@ adb install -r "$APK" || exit 1
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 || exit 1
 scene Lobby 120; sleep 12
 adb shell input tap 1375 650                 # PLAY
-scene VineArena 180; sleep 12
+scene VineArena 420; sleep 12
 adb shell input swipe 196 540 196 440 6000   # move forward
 sleep 6
 adb shell input swipe 1370 545 1372 545 9000 # hold attack

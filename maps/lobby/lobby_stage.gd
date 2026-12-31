@@ -31,6 +31,7 @@ var _beams: Array[Node3D] = []
 var _probe := ReflectionProbe.new()
 var _glint: OmniLight3D
 var _smile_in := 3.0
+var _towers: Array[MultiMesh] = []
 var _soft: Array[SpotLight3D] = []
 var _face_y := 1.60
 
@@ -119,7 +120,9 @@ func _apply_quality() -> void:
 	_env.glow_enabled = Settings.detail("glow")
 	_probe.visible = int(Settings.get_value("reflections")) > 0
 	for b in _beams:
-		b.visible = not Settings.get_value("reduced_effects")
+		b.visible = int(Settings.get_value("particles")) > 0 and not Settings.get_value("reduced_effects")
+	for m in _towers:
+		m.visible_instance_count = -1 if int(Settings.get_value("view_distance")) > 0 else int(m.instance_count * 0.55)
 	_key.shadow_enabled = int(Settings.get_value("shadows")) > 0
 
 
@@ -140,6 +143,7 @@ func _build_city() -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = MaterialLibrary.mesh("city_tower_%d" % i)
 		mm.instance_count = lists[i].size()
+		_towers.append(mm)
 		for j in lists[i].size():
 			mm.set_instance_transform(j, lists[i][j])
 		var mi := MultiMeshInstance3D.new()
