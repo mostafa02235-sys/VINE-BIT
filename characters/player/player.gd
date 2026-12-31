@@ -17,6 +17,7 @@ const DECEL := 62.0
 const AIR_ACCEL := 15.0
 const GRAVITY := 20.0
 const MAX_STEP := 0.42
+const SLIDE_TIME := 0.75
 
 ## Training-only switches. The training map owns and sets them; every other mode leaves them off.
 class Cheats:
@@ -53,6 +54,11 @@ var _jumped := false
 var _fall_speed := 0.0
 var _forced := Vector3.ZERO
 var _forced_left := 0.0
+var sliding := 0.0 ## seconds left in a sprint slide
+var _slide_dir := Vector3.ZERO
+var _slide_wait := 0.0
+var _heavy := false
+var _wet := 0.0
 
 
 func setup(data: HeroData, at: Transform3D) -> void:
@@ -96,6 +102,7 @@ func equip(data: HeroData) -> void:
 	add_child(visual)
 	visual.setup(data)
 	visual.rotation.y = rig.yaw + PI
+	visual.in_play = true
 	abilities = AbilitySystem.new()
 	add_child(abilities)
 	abilities.setup(data, self)
@@ -112,6 +119,7 @@ func _clear_combat_state() -> void:
 	effects.clear()
 	stop_forced_motion()
 	velocity = Vector3.ZERO
+	sliding = 0.0
 	input.clear()
 	screen_tint.emit(Color.BLACK, 0.0)
 
@@ -157,6 +165,11 @@ func muzzle_position() -> Vector3:
 	if rig.first_person:
 		return rig.camera.global_transform * Vector3(0.20 if hero.weapon != "bow" else 0.02, -0.12, -0.6)
 	return global_position + rig.look_basis() * Vector3(0.26 if hero.weapon != "bow" else 0.05, 0, -0.72) + Vector3.UP * (eye_height() - 0.16)
+
+
+## Bow draw and PERFECT AIM narrow the view a little.
+func aim_zoom() -> float:
+	return clampf(visual.bow_draw, 0, 1) * 0.8 if hero.weapon == "bow" else (0.25 if input.fire and hero.weapon != "blades" else 0.0)
 
 
 func recharge_blend() -> float:
@@ -276,7 +289,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_stance(act: bool, delta: float) -> void:
-	var want := act and input.crouch
+	var want := (act and input.crouch) or sliding > 0.0
 	if crouching and not want and not _has_headroom():
 		want = true
 	crouching = want
@@ -297,11 +310,20 @@ func _update_movement(act: bool, delta: float) -> void:
 		wish = Basis(Vector3.UP, rig.yaw) * Vector3(input.move.x, 0, input.move.y)
 	var mag := minf(wish.length(), 1.0)
 	sprinting = act and input.sprint and not crouching and input.move.y < -0.35 and mag > 0.5 and not input.fire
+	_slide_wait = maxf(_slide_wait - delta, 0.0)
+	if act and on_floor and sliding <= 0.0 and _slide_wait <= 0.0 and input.crouch and not crouching and Vector2(velocity.x, velocity.z).length() > hero.walk_speed * 1.12:
+		_start_slide()
 	var top := (hero.crouch_speed if crouching else (hero.sprint_speed if sprinting else hero.walk_speed)) * effects.factor("speed")
 	var target := (wish.normalized() * top * mag) if mag > 0.05 else Vector3.ZERO
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var rate := (ACCEL if target.length() >= flat.length() - 0.1 else DECEL) if on_floor else AIR_ACCEL
 	flat = flat.move_toward(target, rate * delta)
+	if sliding > 0.0:
+		sliding -= delta
+		var k := clampf(sliding / SLIDE_TIME, 0, 1)
+		flat = _slide_dir * lerpf(hero.crouch_speed, hero.sprint_speed * 1.18, k * k * (3.0 - 2.0 * k)) * effects.factor("speed")
+		if not on_floor or not act or is_on_wall():
+			sliding = 0.0
 	velocity.x = flat.x
 	velocity.z = flat.z
 
@@ -317,6 +339,7 @@ func _update_movement(act: bool, delta: float) -> void:
 		_coyote = 0.0
 		_jumped = true
 		_airborne = 0.0
+		sliding = 0.0
 		Sfx.play_at("jump", global_position, -6)
 	if on_floor and not _jumped and flat.length() > 0.2:
 		_try_step_up(flat * delta)
@@ -325,7 +348,11 @@ func _update_movement(act: bool, delta: float) -> void:
 
 	if is_on_floor():
 		if _airborne > 0.22:
-			_land_timer = 0.26
+			_heavy = _fall_speed < -11.5
+			_land_timer = 0.55 if _heavy else 0.26
+			rig.land(clampf(-_fall_speed / 16.0, 0.15, 1.0))
+			if _fall_speed < -7.0:
+				Effects.instance.dust(global_position, clampf(-_fall_speed / 12.0, 0.6, 1.6), ground_surface())
 			Sfx.play_at("land", global_position, -4 if _fall_speed < -9.0 else -10)
 			if _fall_speed < -11.0:
 				rig.add_shake(0.45)
@@ -335,9 +362,25 @@ func _update_movement(act: bool, delta: float) -> void:
 		if _stride > (2.5 if sprinting else 1.9):
 			_stride = 0.0
 			Sfx.play_at("step_%d" % (randi() % 4), global_position, -18 if crouching else -9)
+			if sprinting:
+				Effects.instance.dust(global_position, 0.45, ground_surface())
 	else:
 		_airborne += delta
 	_land_timer = maxf(_land_timer - delta, 0.0)
+
+
+## Crouching at sprint speed becomes a short slide in the running direction.
+func _start_slide() -> void:
+	sliding = SLIDE_TIME
+	_slide_wait = 1.1
+	_slide_dir = Vector3(velocity.x, 0, velocity.z).normalized()
+	Sfx.play_at("dash", global_position, -14)
+	Effects.instance.dust(global_position, 1.0, ground_surface())
+
+
+## What the hero stands on: decides step dust, splashes and impact style.
+func ground_surface() -> String:
+	return Effects.instance.surface_at(global_position + Vector3.UP * 0.3, Vector3.DOWN, 0.9)
 
 
 ## Climbs kerbs, slabs and single steps that a capsule would otherwise bump into.
@@ -367,10 +410,12 @@ func _update_visual(delta: float) -> void:
 	visual.locomotion(Vector2(local.x, -local.z), _aim_timer > 0.0, rig.pitch, delta)
 	if not is_on_floor() and (_jumped or _airborne > 0.16):
 		visual.set_state("jump" if _jumped and velocity.y > -2.0 else "fall")
+	elif sliding > 0.0:
+		visual.set_state("slide")
 	elif crouching:
 		visual.set_state("crouch")
 	elif _land_timer > 0.0 and Vector2(velocity.x, velocity.z).length() < 2.0:
-		visual.set_state("land")
+		visual.set_state("heavy" if _heavy else "land")
 	else:
 		visual.set_state("ground")
 
@@ -390,6 +435,8 @@ func _on_died() -> void:
 	if rig.first_person:
 		rig.set_first_person(false)
 	Effects.instance.burst(global_position + Vector3.UP, hero.accent, 1.6)
+	Effects.instance.motes(global_position + Vector3.UP * 0.9, hero.accent, 1.2)
+	visual.dissolve(1.0, 1.1, 0.7)
 	Settings.vibrate(120)
 	eliminated.emit()
 
@@ -403,4 +450,7 @@ func respawn() -> void:
 	input.crouch = false
 	health.restore()
 	visual.set_state("ground")
+	visual.dissolve(0.0, 0.8)
+	Effects.instance.ring(global_position + Vector3.UP * 0.05, hero.accent, 2.4, 0.6)
+	Effects.instance.motes(global_position + Vector3.UP * 0.9, hero.accent, 1.0)
 	respawned.emit()

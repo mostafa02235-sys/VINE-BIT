@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 		_loaded = _assets.step()
 	_shown = move_toward(_shown, _assets.progress() * 100.0, delta * 160.0)
 	_bar.value = _shown
-	_pct.text = "Loading %d%%" % int(_shown)
+	_pct.text = Localization.f("Loading %d%%", int(_shown))
 	if _loaded and _assets.scene() == null:
 		_pct.text = "The lobby could not be loaded. Please reinstall the game."
 		_done = true

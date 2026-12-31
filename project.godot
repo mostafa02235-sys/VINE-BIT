@@ -4,8 +4,8 @@ config_version=5
 [application]
 
 config/name="VINE BIT"
-config/description="Hero shooter / battle royale. Phase 1: lobby, STRIKER and VINE ARENA."
-config/version="0.2.0"
+config/description="Hero shooter / battle royale. Four heroes, abilities and the VINE ARENA training ground."
+config/version="0.3.0"
 run/main_scene="res://scenes/startup.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 boot_splash/bg_color=Color(0.015, 0.03, 0.022, 1)
@@ -64,3 +64,8 @@ lights_and_shadows/positional_shadow/atlas_size.mobile=1024
 mesh_lod/lod_change/threshold_pixels=1.5
 environment/defaults/default_clear_color=Color(0.015, 0.03, 0.022, 1)
 occlusion_culling/use_occlusion_culling=false
+
+[threading]
+
+; Godot 4.6 can lock up while compiling hero shaders when it only has two worker threads.
+worker_pool/max_threads=8

@@ -43,6 +43,7 @@ func setup(p: Player) -> void:
 	player = p
 	_root.theme = UIKit.theme()
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.layout_direction = Control.LAYOUT_DIRECTION_LTR # thumbs do not swap sides with the language
 	add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_tint = _edge(Color.BLACK)
@@ -251,14 +252,14 @@ func reset_stats() -> void:
 	_shots0 = GameState.stats.shots
 	_hits0 = GameState.stats.hits
 	_damage0 = GameState.stats.damage
-	_score.text = "Eliminations 0"
+	_score.text = Localization.f("Eliminations %d", 0)
 	_acc.text = ""
-	_dmg.text = "Damage 0"
+	_dmg.text = Localization.f("Damage %d", 0)
 
 
 func on_elimination(total: int, victim: String, xp: int) -> void:
-	_score.text = "Eliminations %d" % total
-	_toast.text = "%s eliminated  +%d XP" % [victim, xp]
+	_score.text = Localization.f("Eliminations %d", total)
+	_toast.text = Localization.f("%s eliminated  +%d XP", [Localization.t(victim), xp])
 	_toast.add_theme_color_override("font_color", Combat.COLOR_ELIM.lightened(0.25))
 	_toast_tw = _show(_toast, _toast_tw, 0.9)
 	var line := HBoxContainer.new()
@@ -295,14 +296,14 @@ func _show(l: Label, old: Tween, hold: float) -> Tween:
 
 ## Short message above the crosshair (ability names, notices).
 func call_out(text: String, color := UIKit.WHITE) -> void:
-	_call.text = text
+	_call.text = Localization.t(text)
 	_call.add_theme_color_override("font_color", color)
 	_call_tw = _show(_call, _call_tw, 0.6)
 
 
 func _on_ability(a: Ability) -> void:
 	if a != player.abilities.primary:
-		call_out(a.data.display_name.to_upper(), player.hero.accent.lightened(0.35))
+		call_out(Localization.t(a.data.display_name).to_upper(), player.hero.accent.lightened(0.35))
 		Settings.vibrate(60 if a.data.is_ultimate else 25)
 		if a.data.is_ultimate:
 			_ult_was_ready = false
@@ -334,7 +335,7 @@ func _on_tint(color: Color, seconds: float) -> void:
 	_tint_tw = create_tween()
 	if seconds > 0.0:
 		m.set_shader_parameter("tint", color)
-		_tint.visible = true
+		_tint.visible = not Settings.get_value("reduced_effects")
 		_tint_tw.tween_method(func(v: float) -> void: m.set_shader_parameter("amount", v), 0.0, 1.0, 0.35)
 		_tint_tw.tween_interval(maxf(seconds - 0.8, 0.0))
 	_tint_tw.tween_method(func(v: float) -> void: m.set_shader_parameter("amount", v), 1.0 if _tint.visible else 0.0, 0.0, 0.45)
@@ -369,18 +370,18 @@ func _process(delta: float) -> void:
 		_fps.text = "%d FPS" % Engine.get_frames_per_second()
 	var shots: int = GameState.stats.shots - _shots0
 	if shots > 0 and not player.abilities.primary is DualBlades:
-		_acc.text = "Accuracy %d%%" % mini(100, int(100.0 * (GameState.stats.hits - _hits0) / shots))
-	_dmg.text = "Damage %d" % (GameState.stats.damage - _damage0)
+		_acc.text = Localization.f("Accuracy %d%%", mini(100, int(100.0 * (GameState.stats.hits - _hits0) / shots)))
+	_dmg.text = Localization.f("Damage %d", GameState.stats.damage - _damage0)
 	if _dead.visible:
 		_dead_left = maxf(_dead_left - delta, 0.0)
-		_dead_label.text = "Back in %d" % ceili(_dead_left)
+		_dead_label.text = Localization.f("Back in %d", ceili(_dead_left))
 	_update_health(delta)
 	for g: Array in _gauge_rows:
 		_update_gauge(g[0], g[1])
 	for c in _chips.get_children():
 		if c.has_meta("effect"):
 			var e: StatusEffects.Effect = c.get_meta("effect")
-			(c.get_child(0) as Label).text = "%s %d" % [e.name, ceili(e.left)]
+			(c.get_child(0) as Label).text = "%s %d" % [Localization.t(e.name), ceili(e.left)]
 
 
 func _update_health(delta: float) -> void:
@@ -448,6 +449,7 @@ func open_training() -> void:
 	get_tree().paused = true
 	controls.release_all()
 	var m := TrainingMenu.new()
+	m.layout_direction = Control.LAYOUT_DIRECTION_APPLICATION_LOCALE
 	m.training = training
 	m.closed.connect(set_paused.bind(false))
 	_open(m)
@@ -471,6 +473,8 @@ class Reticle:
 	var _spread := 0.0
 	var _arcs: Array = []
 	var _t := 0.0
+	var _snap := 0.0
+	var _last_lock := 0
 
 	func bind() -> void:
 		_aim = null
@@ -563,16 +567,47 @@ class Reticle:
 			var x := s + d * half
 			draw_polyline([x - Vector2(d.x, 0).rotated(0) * half * 0.5, x, x - Vector2(0, d.y) * half * 0.5], col, 3.0, true)
 
+	## Perfect Aim targeting: a turning ring round the screen centre, small marks on every candidate,
+	## and a four-part bracket that snaps shut on the current target.
 	func _draw_locks() -> void:
+		var green := Color(0.3, 1.0, 0.5)
+		var c := size * 0.5
+		for i in 3:
+			var a := _t * 0.7 + i * TAU / 3.0
+			draw_arc(c, 118, a, a + 0.9, 20, Color(green, 0.55), 2.5, true)
+			draw_arc(c, 128, -a * 1.4, -a * 1.4 + 0.35, 10, Color(green, 0.85), 4.0, true)
+		if not Settings.get_value("reduced_effects"):
+			var s := fmod(_t * 0.6, 1.0)
+			draw_arc(c, 60 + s * 240.0, 0, TAU, 64, Color(green, (1.0 - s) * 0.28), 2.0, true)
+		var cam := player.rig.camera
 		for e in _aim.candidates():
 			if e != _aim.target:
-				_bracket(e, 14.0, Color(0.3, 1.0, 0.5, 0.55), false)
-		if is_instance_valid(_aim.target):
-			_bracket(_aim.target, 26.0, Color(0.3, 1.0, 0.5, 1.0), false)
-			var cam := player.rig.camera
+				_bracket(e, 14.0, Color(green, 0.55), false)
+		if e_changed():
+			_snap = 1.0
+		_snap = move_toward(_snap, 0.0, get_process_delta_time() * 4.5)
+		if is_instance_valid(_aim.target) and not cam.is_position_behind(_aim.target.center()):
+			var half := 27.0 + 46.0 * _snap * _snap
+			_bracket(_aim.target, half, green, false)
+			var p := cam.unproject_position(_aim.target.center()) * (size / Vector2(get_viewport().get_visible_rect().size))
+			draw_arc(p, half + 9.0, _t * 2.2, _t * 2.2 + 1.5, 16, Color(green, 0.8), 3.0, true)
+			draw_arc(p, half + 9.0, _t * 2.2 + PI, _t * 2.2 + PI + 1.5, 16, Color(green, 0.8), 3.0, true)
+			var hp := clampf(_aim.target.health.ratio(), 0.0, 1.0) if "health" in _aim.target and _aim.target.health else 1.0
+			draw_rect(Rect2(p + Vector2(-26, half + 16), Vector2(52, 5)), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(p + Vector2(-26, half + 16), Vector2(52 * hp, 5)), green)
+			var m := roundi(_aim.target.global_position.distance_to(player.global_position))
+			draw_string_outline(UIKit.font("bold"), p + Vector2(half + 14, 6), "%d m" % m, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color(0, 0.05, 0.02, 0.8))
+			draw_string(UIKit.font("bold"), p + Vector2(half + 14, 6), "%d m" % m, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, green.lightened(0.4))
 			var lead := _aim.aim_solution()
 			if not cam.is_position_behind(lead):
 				draw_arc(cam.unproject_position(lead), 7, 0, TAU, 20, Color(0.75, 1, 0.8), 2.5, true)
+
+	func e_changed() -> bool:
+		var now: Variant = _aim.target if is_instance_valid(_aim.target) else null
+		var id := (now as Node).get_instance_id() if now else 0
+		var yes := id != _last_lock
+		_last_lock = id
+		return yes
 
 
 class PrimaryReadout:
@@ -639,7 +674,7 @@ class PrimaryReadout:
 			var r := Rect2(i * (w + 6), 3, w, 24)
 			draw_rect(r, Color(player.hero.accent.darkened(0.1), 0.9) if i < lit else Color(0.02, 0.04, 0.03, 0.7))
 			draw_rect(r, Color(player.hero.accent.lightened(0.3), 0.8), false, 1.5)
-			draw_string(f, r.position + Vector2(0, 19), "Hit %d – %d" % [i + 1, vals[i]], HORIZONTAL_ALIGNMENT_CENTER, w, 18, UIKit.WHITE)
+			draw_string(f, r.position + Vector2(0, 19), Localization.f("Hit %d – %d", [i + 1, vals[i]]), HORIZONTAL_ALIGNMENT_CENTER, w, 18, UIKit.WHITE)
 
 
 class PauseMenu:
@@ -649,7 +684,8 @@ class PauseMenu:
 	signal leave
 
 	func _ready() -> void:
-		color = Color(0.01, 0.03, 0.025, 0.82)
+		color = Color(0.028, 0.034, 0.048, 0.80)
+		layout_direction = Control.LAYOUT_DIRECTION_APPLICATION_LOCALE
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var v := VBoxContainer.new()
 		v.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -666,6 +702,13 @@ class PauseMenu:
 			btn.name = String(b[0]).to_pascal_case()
 			v.add_child(btn)
 			if b[3] == null:
-				btn.pressed.connect(func() -> void: add_child(SettingsPanel.new()))
+				btn.pressed.connect(func() -> void:
+					var sp := SettingsPanel.new()
+					v.visible = false
+					color.a = 0.0
+					sp.closed.connect(func() -> void:
+						v.visible = true
+						color.a = 0.80)
+					add_child(sp))
 			else:
 				btn.pressed.connect((b[3] as Signal).emit)

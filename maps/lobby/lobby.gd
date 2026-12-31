@@ -21,7 +21,8 @@ var _news_title: Label
 var _news_text: Label
 var _heroes: HeroMenu
 var _overlay: Control
-var _fingers := {}
+var _gestures: LobbyStage.Gestures
+var _shown_xp := -1
 var _built := false
 
 
@@ -49,7 +50,8 @@ func _ready() -> void:
 	_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_touch.gui_input.connect(_on_stage_input)
+	_gestures = LobbyStage.Gestures.new(stage)
+	_touch.gui_input.connect(_gestures.handle)
 	_root.add_child(_touch)
 	_root.add_child(_ui)
 	_ui.add_child(shade)
@@ -65,6 +67,9 @@ func _ready() -> void:
 	_build_hero_tag(safe)
 	_build_inspect_bar()
 	GameState.profile_changed.connect(_refresh)
+	Settings.changed.connect(func(k: String) -> void:
+		if k == "language":
+			_refresh())
 	_refresh()
 	_built = true
 
@@ -94,7 +99,7 @@ func _build_profile(p: Control) -> void:
 	var av := Panel.new()
 	av.custom_minimum_size = Vector2(74, 74)
 	av.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	av.add_theme_stylebox_override("panel", UIKit.plate(Color(0.32, 0.05, 0.05), 0, 10, UIKit.GREEN, 3))
+	av.add_theme_stylebox_override("panel", UIKit.plate(UIKit.CHARCOAL, 0, 10, UIKit.GREEN, 3))
 	row.add_child(av)
 	var pic := TextureRect.new()
 	_avatar = pic
@@ -135,7 +140,7 @@ func _build_top_right(p: Control) -> void:
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	p.add_child(row)
 	var cur := PanelContainer.new()
-	cur.add_theme_stylebox_override("panel", UIKit.plate(UIKit.PLATE, 0.16, 5))
+	cur.add_theme_stylebox_override("panel", UIKit.panel(Color.TRANSPARENT, Color(1, 1, 1, 0.12), 12, Vector2(18, 8)))
 	row.add_child(cur)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
@@ -154,7 +159,7 @@ func _build_top_right(p: Control) -> void:
 	bell.add_child(_notice_dot)
 	var set_b := UIKit.button("", "settings", false, 26, Vector2(66, 58))
 	set_b.name = "SettingsButton"
-	set_b.pressed.connect(func() -> void: _root.add_child(SettingsPanel.new()))
+	set_b.pressed.connect(_open_settings)
 	row.add_child(set_b)
 
 
@@ -184,7 +189,7 @@ func _build_right(p: Control) -> void:
 	p.add_child(v)
 	var card := PanelContainer.new()
 	card.custom_minimum_size.x = 318
-	card.add_theme_stylebox_override("panel", UIKit.plate(UIKit.PLATE, 0, 8))
+	card.add_theme_stylebox_override("panel", UIKit.panel(UIKit.PURPLE))
 	v.add_child(card)
 	var c := VBoxContainer.new()
 	c.add_theme_constant_override("separation", 4)
@@ -252,7 +257,7 @@ func _fill_hero_tag() -> void:
 	ins.pressed.connect(_set_inspect.bind(true))
 	_hero_tag.add_child(ins)
 	_avatar.texture = hero.portrait
-	_news_title.text = "%s: %s" % [hero.display_name, hero.title]
+	_news_title.text = "%s: %s" % [hero.display_name, Localization.t(hero.title)]
 	_news_text.text = hero.description
 
 
@@ -265,7 +270,7 @@ func _build_inspect_bar() -> void:
 	back.name = "Back"
 	back.pressed.connect(_set_inspect.bind(false))
 	_inspect_bar.add_child(back)
-	var hint := UIKit.label("Swipe to turn. Pinch or use the buttons to zoom.", 22, UIKit.MUTED)
+	var hint := UIKit.label("Swipe to turn, pinch to zoom, tap for a move, double tap to reset.", 22, UIKit.MUTED)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hint.offset_top = 16
@@ -278,7 +283,7 @@ func _build_inspect_bar() -> void:
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_inspect_bar.add_child(row)
-	for a: Array in [["–", func() -> void: stage.change_zoom(-0.34)], ["Emote", func() -> void: stage.play_unique_idle()], ["+", func() -> void: stage.change_zoom(0.34)]]:
+	for a: Array in [["–", func() -> void: stage.change_zoom(-0.34)], ["Emote", func() -> void: stage.play_unique_idle()], ["Weapon", func() -> void: stage.show_weapon(not stage.weapon_view)], ["+", func() -> void: stage.change_zoom(0.34)]]:
 		var b := UIKit.button(a[0], "", false, 30, Vector2(96, 60))
 		b.pressed.connect(a[1])
 		row.add_child(b)
@@ -288,6 +293,8 @@ func _build_inspect_bar() -> void:
 func _set_inspect(on: bool) -> void:
 	stage.inspecting = on
 	stage.zoom = 0.0
+	if stage.weapon_view:
+		stage.show_weapon(false)
 	_inspect_bar.visible = on
 	var tw := create_tween()
 	if not on:
@@ -298,40 +305,21 @@ func _set_inspect(on: bool) -> void:
 
 
 func _refresh() -> void:
+	if _built:
+		var h := HeroRegistry.hero(GameState.hero_id)
+		_news_title.text = "%s: %s" % [h.display_name, Localization.t(h.title)]
 	_name.text = GameState.username
-	_level.text = "Level %d" % GameState.level
+	_level.text = Localization.f("Level %d", GameState.level)
 	_xp.max_value = GameState.xp_needed()
-	_xp.value = GameState.xp
+	if _shown_xp < 0:
+		_xp.value = 0
+	if _shown_xp != GameState.xp:
+		_shown_xp = GameState.xp
+		UIKit.glide(_xp, GameState.xp, 0.9)
 	_bits.text = str(GameState.bits)
 	var m := HeroRegistry.mode(GameState.mode_id)
-	_mode_label.text = "%s – %s" % [m.name, m.map]
+	_mode_label.text = "%s – %s" % [Localization.t(m.name), Localization.t(m.map)]
 	_notice_dot.visible = GameState.MISSIONS.any(GameState.mission_ready)
-
-
-# ------------------------------------------------------------ stage gestures
-func _on_stage_input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch:
-		if e.pressed:
-			_fingers[e.index] = e.position
-		else:
-			_fingers.erase(e.index)
-		stage.touching = not _fingers.is_empty()
-	elif e is InputEventScreenDrag:
-		if _fingers.size() >= 2:
-			var other := Vector2.ZERO
-			for i: int in _fingers:
-				if i != e.index:
-					other = _fingers[i]
-			var before: float = (_fingers.get(e.index, e.position) as Vector2).distance_to(other)
-			stage.change_zoom((e.position.distance_to(other) - before) * 0.0032)
-		else:
-			stage.rotate_hero(e.relative.x)
-		_fingers[e.index] = e.position
-	elif e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			stage.change_zoom(0.12)
-		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			stage.change_zoom(-0.12)
 
 
 func _play(mode_id: String) -> void:
@@ -352,7 +340,7 @@ func _overlay_box(title: String, width := 900.0) -> VBoxContainer:
 		if e is InputEventMouseButton and e.pressed:
 			_close_overlay())
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.plate(Color(0.02, 0.055, 0.047, 0.98), 0, 10, Color(UIKit.GREEN, 0.35), 2))
+	p.add_theme_stylebox_override("panel", CutPlate.make(Color(0.10, 0.115, 0.145, 0.985), Color(0.045, 0.052, 0.070, 0.985), Color(UIKit.GREEN, 0.40), 22, Color.TRANSPARENT, Vector2(24, 18)))
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -372,6 +360,9 @@ func _overlay_box(title: String, width := 900.0) -> VBoxContainer:
 	h.add_child(x)
 	dim.modulate.a = 0.0
 	create_tween().tween_property(dim, "modulate:a", 1.0, 0.16)
+	p.resized.connect(func() -> void: p.pivot_offset = p.size * 0.5)
+	p.scale = Vector2.ONE * 0.94
+	create_tween().tween_property(p, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return v
 
 
@@ -391,7 +382,7 @@ func _wrap(text: String, size := 21, color := UIKit.MUTED) -> Label:
 func _card(parent: Control, hi := false) -> VBoxContainer:
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", UIKit.plate(Color(1, 1, 1, 0.05), 0, 8, UIKit.GREEN if hi else Color.TRANSPARENT, 2 if hi else 0))
+	p.add_theme_stylebox_override("panel", CutPlate.make(Color(1, 1, 1, 0.075), Color(1, 1, 1, 0.035), UIKit.GREEN if hi else Color(1, 1, 1, 0.06), 12, UIKit.GREEN if hi else Color(UIKit.PURPLE, 0.8), Vector2(18, 10)))
 	parent.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
@@ -433,6 +424,18 @@ func _open_heroes() -> void:
 	_root.add_child(_heroes)
 
 
+## The menu steps aside so the uncovered part of the screen is a clean live preview.
+func _open_settings() -> void:
+	var sp := SettingsPanel.new()
+	_ui.visible = false
+	stage.framing = -2.5
+	sp.tree_exited.connect(func() -> void:
+		if is_inside_tree():
+			_ui.visible = true
+			stage.framing = 0.0)
+	_root.add_child(sp)
+
+
 func _open_modes() -> void:
 	var v := _overlay_box("MODES", 860)
 	for m: Dictionary in HeroRegistry.MODES:
@@ -471,7 +474,7 @@ func _open_missions() -> void:
 		r.add_child(tx)
 		tx.add_child(UIKit.label(m.title, 26, UIKit.WHITE, false, "bold"))
 		var n: int = mini(int(GameState.stats.get(m.stat, 0)), m.goal)
-		tx.add_child(UIKit.label("%s  (%d / %d)" % [m.desc, n, m.goal], 20, UIKit.MUTED))
+		tx.add_child(UIKit.label("%s  (%d / %d)" % [Localization.t(m.desc), n, m.goal], 20, UIKit.MUTED))
 		var b := UIKit.bar(UIKit.GREEN, 8)
 		b.max_value = m.goal
 		b.value = n
@@ -479,7 +482,7 @@ func _open_missions() -> void:
 		if GameState.claimed.has(m.id):
 			r.add_child(UIKit.tag("Claimed", UIKit.MUTED))
 		else:
-			var cl := UIKit.button("Claim %d" % m.bits, "bits", ready_now, 22, Vector2(170, 52))
+			var cl := UIKit.button(Localization.f("Claim %d", m.bits), "bits", ready_now, 22, Vector2(170, 52))
 			cl.disabled = not ready_now
 			cl.pressed.connect(func() -> void:
 				GameState.claim(m)
@@ -497,7 +500,7 @@ func _open_friends() -> void:
 
 func _open_updates() -> void:
 	var v := _overlay_box("GAME UPDATES", 760)
-	for u: Array in [["Version 0.2 – Heroes", "HAWK, NOVA and RAVEN join STRIKER. Every ability and ultimate works. New training stations, robots and a button layout editor."], ["Version 0.1", "STRIKER, VINE ARENA, first and third person."], ["Next", "Online play, team modes and Battle Royale."]]:
+	for u: Array in [["Version 0.3 – The Visual Update", "New hero models, faces and hair. A rebuilt lobby and VINE ARENA with four times of day. New ultimate effects, Arabic, and graphics settings from Low to Ultra."], ["Version 0.2 – Heroes", "HAWK, NOVA and RAVEN join STRIKER. Every ability and ultimate works. New training stations, robots and a button layout editor."], ["Next", "Online play, team modes and Battle Royale."]]:
 		var c := _card(v)
 		c.add_child(UIKit.label(u[0], 26, UIKit.GREEN, false, "bold"))
 		c.add_child(_wrap(u[1]))
@@ -510,7 +513,7 @@ func _open_notifications() -> void:
 		if GameState.mission_ready(m):
 			any = true
 			var c := _card(v, true)
-			c.add_child(UIKit.label("%s complete" % m.title, 26, UIKit.WHITE, false, "bold"))
+			c.add_child(UIKit.label(Localization.f("%s complete", Localization.t(m.title)), 26, UIKit.WHITE, false, "bold"))
 			c.add_child(_wrap("Your reward is waiting in Missions."))
 	if not any:
 		_card(v).add_child(_wrap("Nothing new. Finish a mission in the Training Ground and its reward shows up here.", 23))
@@ -526,7 +529,7 @@ func _open_profile() -> void:
 	e.add_theme_font_size_override("font_size", 28)
 	c.add_child(e)
 	var s: Dictionary = GameState.stats
-	c.add_child(UIKit.label("%d eliminations     %d hits     %d damage" % [s.eliminations, s.hits, s.damage], 22, UIKit.WHITE, false, "bold"))
+	c.add_child(UIKit.label(Localization.f("%d eliminations     %d hits     %d damage", [s.eliminations, s.hits, s.damage]), 22, UIKit.WHITE, false, "bold"))
 	var b := UIKit.button("Save name", "", true, 24, Vector2(200, 56))
 	b.pressed.connect(func() -> void:
 		GameState.set_username(e.text)

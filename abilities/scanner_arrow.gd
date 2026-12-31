@@ -61,7 +61,7 @@ func _finish() -> void:
 
 
 func gauge() -> Dictionary:
-	return {"label": "Scan", "value": time_left / 6.0, "text": "%d found" % _seen.size(), "color": Color("4dff7c")} if active else {}
+	return {"label": "Scan", "value": time_left / 6.0, "text": Localization.f("%d found", _seen.size()), "color": Color("4dff7c")} if active else {}
 
 
 func _exit_tree() -> void:

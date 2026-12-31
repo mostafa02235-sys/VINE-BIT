@@ -1,13 +1,16 @@
 class_name UIKit
-## Shared look: ink-green base, electric green, white. Slanted plates, condensed bold type.
+## Shared look: charcoal, electric green, white, purple as second voice. Cut corners, condensed bold type.
+## The components live next to this file: CutPlate, Segmented, Shine, HeroCard.
 
-const INK := Color("04090a")
-const PLATE := Color(0.03, 0.065, 0.055, 0.86)
-const PLATE_HI := Color(0.07, 0.15, 0.11, 0.92)
+const INK := Color("07090d")
+const CHARCOAL := Color("14181f")
+const PLATE := Color(0.060, 0.070, 0.090, 0.88)
+const PLATE_HI := Color(0.115, 0.135, 0.165, 0.94)
+const PURPLE := Color("a06bff")
 const GREEN := Color("38ff6e")
 const GREEN_DIM := Color("1c8f43")
 const WHITE := Color("f4fff7")
-const MUTED := Color("9db8a8")
+const MUTED := Color("a9b4c0")
 const EMBER := Color("ff4630")
 const GOLD := Color("ffd257")
 
@@ -22,6 +25,10 @@ static func font(kind := "bold") -> Font:
 		_bold = load("res://ui/fonts/BarlowCondensed-Bold.ttf")
 		_semi = load("res://ui/fonts/BarlowCondensed-SemiBold.ttf")
 		_black = load("res://ui/fonts/BarlowCondensed-BlackItalic.ttf")
+		# Barlow has no Arabic letters; Cairo takes over for those
+		for p: Array in [[_bold, "Bold"], [_semi, "SemiBold"], [_black, "Black"]]:
+			var ar: Array[Font] = [load("res://ui/fonts/Cairo-%s-Arabic.ttf" % p[1])]
+			(p[0] as Font).fallbacks = ar
 	return {"bold": _bold, "semi": _semi, "black": _black}[kind]
 
 
@@ -42,6 +49,11 @@ static func plate(color := PLATE, skew := 0.0, radius := 6, border := Color.TRAN
 	s.content_margin_bottom = 8
 	s.anti_aliasing_size = 1.2
 	return s
+
+
+## Panel with cut corners, the standard surface for groups of controls.
+static func panel(accent := Color.TRANSPARENT, border := Color(1, 1, 1, 0.09), cut := 16.0, margins := Vector2(20, 14)) -> CutPlate:
+	return CutPlate.make(Color(0.105, 0.120, 0.150, 0.90), Color(0.050, 0.058, 0.078, 0.93), border, cut, accent, margins)
 
 
 static func theme() -> Theme:
@@ -136,17 +148,16 @@ static func button(text: String, icon_name := "", primary := false, size := 26, 
 		b.add_theme_color_override(c, fg if primary else GREEN)
 	b.add_theme_color_override("font_disabled_color", Color(WHITE, 0.4))
 	b.add_theme_color_override("icon_disabled_color", Color(WHITE, 0.35))
-	var n := plate(GREEN if primary else PLATE, 0.16, 5, GREEN if primary else Color(GREEN, 0.22), 1)
-	var p := plate(WHITE if primary else PLATE_HI, 0.16, 5, GREEN, 2)
-	n.content_margin_left = 22
-	n.content_margin_right = 22
-	p.content_margin_left = 22
-	p.content_margin_right = 22
-	for s in ["normal", "hover", "focus"]:
-		b.add_theme_stylebox_override(s, n)
+	var m := Vector2(22, 8)
+	var n := CutPlate.make(Color("6bff93"), Color("20e05a"), Color(1, 1, 1, 0.55), 16, Color.TRANSPARENT, m) if primary else CutPlate.make(Color(0.130, 0.150, 0.185, 0.90), Color(0.062, 0.072, 0.095, 0.92), Color(1, 1, 1, 0.13), 12, Color(GREEN, 0.85), m)
+	var p := CutPlate.make(WHITE, Color("b9ffcb"), GREEN, 16, Color.TRANSPARENT, m) if primary else CutPlate.make(Color(0.16, 0.30, 0.22, 0.95), Color(0.08, 0.17, 0.12, 0.95), GREEN, 12, GREEN, m)
+	for st in ["normal", "hover", "focus"]:
+		b.add_theme_stylebox_override(st, n)
 	b.add_theme_stylebox_override("pressed", p)
 	b.add_theme_stylebox_override("hover_pressed", p)
-	b.add_theme_stylebox_override("disabled", plate(Color(0.03, 0.06, 0.05, 0.6), 0.16, 5))
+	b.add_theme_stylebox_override("disabled", CutPlate.make(Color(0.09, 0.10, 0.12, 0.7), Color(0.05, 0.06, 0.07, 0.7), Color(1, 1, 1, 0.06), 12, Color.TRANSPARENT, m))
+	if primary:
+		b.add_child(Shine.new())
 	if icon_name != "":
 		b.icon = icon(icon_name)
 		b.expand_icon = true
@@ -167,6 +178,12 @@ static func feedback(b: BaseButton) -> void:
 	b.pressed.connect(func() -> void:
 		Sfx.play("ui_tap", -4)
 		Settings.vibrate(12))
+
+
+## Bar whose value glides instead of jumping.
+static func glide(b: ProgressBar, value: float, seconds := 0.5) -> void:
+	b.step = 0.0
+	b.create_tween().tween_property(b, "value", value, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 static func tag(text: String, color := GREEN) -> PanelContainer:

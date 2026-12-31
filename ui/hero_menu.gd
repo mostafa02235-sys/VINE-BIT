@@ -11,7 +11,7 @@ var _current := ""
 var _cards := {}
 var _info: VBoxContainer
 var _select: Button
-var _fingers := {}
+var _gestures: LobbyStage.Gestures
 var _tab := "Abilities"
 
 
@@ -21,14 +21,16 @@ func _ready() -> void:
 	var touch := Control.new()
 	add_child(touch)
 	touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	touch.gui_input.connect(_on_touch)
+	_gestures = LobbyStage.Gestures.new(stage)
+	touch.gui_input.connect(_gestures.handle)
 	var shade := TextureRect.new()
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.42, 0.62])
-	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.008, 0.025, 0.02, 0.9)])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.022, 0.027, 0.040, 0.93)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	shade.texture = gt
+	shade.flip_h = Localization.is_rtl()
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -86,6 +88,10 @@ func _ready() -> void:
 	stage.framing = 0.42
 	stage.inspecting = true
 	show_hero(GameState.hero_id, false)
+	var w := UIKit.button("Weapon", "inspect", false, 22, Vector2(170, 60))
+	w.name = "ShowWeapon"
+	w.pressed.connect(func() -> void: stage.show_weapon(not stage.weapon_view))
+	head.add_child(w)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
@@ -94,6 +100,7 @@ func close() -> void:
 	stage.framing = 0.0
 	stage.inspecting = false
 	stage.zoom = 0.0
+	stage.weapon_view = false
 	closed.emit()
 	queue_free()
 
@@ -127,9 +134,9 @@ func _fill() -> void:
 	top.add_child(UIKit.label(h.display_name, 58, UIKit.WHITE, true))
 	top.add_child(UIKit.tag(h.role, h.accent.lightened(0.25)))
 	_info.add_child(_wrap(h.description, 20))
-	_stat("Health", "%d HP" % h.max_health, h.max_health / 900.0, h.accent)
+	_stat("Health", Localization.f("%d HP", h.max_health), h.max_health / 900.0, h.accent)
 	_stat("Damage", "%d / 10" % h.damage_rating, h.damage_rating / 10.0, h.accent)
-	_stat("Mobility", "%s m/s" % str(h.walk_speed), h.mobility_rating / 10.0, h.accent)
+	_stat("Mobility", Localization.f("%s m/s", str(h.walk_speed)), h.mobility_rating / 10.0, h.accent)
 	_stat("Difficulty", ["Easy", "Medium", "Hard"][h.difficulty - 1], h.difficulty / 3.0, h.accent)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)
@@ -146,11 +153,11 @@ func _fill() -> void:
 		r.add_theme_constant_override("separation", 12)
 		_info.add_child(r)
 		r.add_child(UIKit.tag("Coming soon"))
-		_info.add_child(_wrap("New outfits for %s will appear here in a later update." % h.display_name, 20))
+		_info.add_child(_wrap(Localization.f("New outfits for %s will appear here in a later update.", h.display_name), 20))
 	else:
 		_ability(h.primary, "Primary", h)
-		_ability(h.abilities[0], "%d s" % h.abilities[0].cooldown, h)
-		_ability(h.abilities[1], "%d s" % h.abilities[1].cooldown, h)
+		_ability(h.abilities[0], Localization.f("%d s", h.abilities[0].cooldown), h)
+		_ability(h.abilities[1], Localization.f("%d s", h.abilities[1].cooldown), h)
 		_ability(h.passive, "Passive", h)
 		_ability(h.abilities[2], "Ultimate", h)
 	_info.modulate.a = 0.0
@@ -204,24 +211,3 @@ func _ability(a: AbilityData, kind: String, h: HeroData) -> void:
 	top.add_child(UIKit.label(a.display_name, 21, UIKit.WHITE, false, "bold"))
 	top.add_child(UIKit.label(kind, 18, UIKit.GOLD if a.is_ultimate else h.accent.lightened(0.35), false, "bold"))
 	v.add_child(_wrap(a.description, 17))
-
-
-func _on_touch(e: InputEvent) -> void:
-	if e is InputEventScreenTouch:
-		if e.pressed:
-			_fingers[e.index] = e.position
-		else:
-			_fingers.erase(e.index)
-		stage.touching = not _fingers.is_empty()
-	elif e is InputEventScreenDrag:
-		if _fingers.size() >= 2:
-			for i: int in _fingers:
-				if i != e.index:
-					var other: Vector2 = _fingers[i]
-					stage.change_zoom((e.position.distance_to(other) - (_fingers.get(e.index, e.position) as Vector2).distance_to(other)) * 0.0032)
-					break
-		else:
-			stage.rotate_hero(e.relative.x)
-		_fingers[e.index] = e.position
-	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		stage.change_zoom(0.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -0.12)

@@ -6,7 +6,7 @@ signal profile_changed
 const PATH := "user://profile.cfg"
 const MISSIONS := [
 	{"id": "elims", "stat": "eliminations", "goal": 15, "title": "Clear the range", "desc": "Eliminate 15 training targets", "bits": 150, "xp": 200},
-	{"id": "hits", "stat": "hits", "goal": 60, "title": "Sharp hands", "desc": "Land 60 Fire Orbs", "bits": 120, "xp": 150},
+	{"id": "hits", "stat": "hits", "goal": 60, "title": "Sharp hands", "desc": "Land 60 hits", "bits": 120, "xp": 150},
 	{"id": "movers", "stat": "moving_eliminations", "goal": 5, "title": "Track and burn", "desc": "Eliminate 5 moving targets", "bits": 200, "xp": 250},
 ]
 

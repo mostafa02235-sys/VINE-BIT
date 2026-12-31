@@ -24,6 +24,7 @@ var _hits: Array = []
 var _dps_label: Label3D
 var _on_pad := ""
 var _heal_tick := 0.0
+var _pad_fx := 0.0
 var _enemies: Array[TrainingEnemy] = []
 
 
@@ -94,7 +95,8 @@ func _symbol(n: Node3D, icon: String, color: Color) -> void:
 
 func _label(text: String, color := Color.WHITE) -> Label3D:
 	var l := Label3D.new()
-	l.text = text
+	l.text = Localization.t(text)
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	l.font = UIKit.font("bold")
 	l.font_size = 64
 	l.outline_size = 16
@@ -137,7 +139,7 @@ func _build_targets() -> void:
 		_target(Vector3(-28 + cos(a) * 3.2, 0, 38 + sin(a) * 3.2), {"hp": 260.0, "display_name": "Melee dummy"})
 	# archery range behind the Training Centre: 20 m to 90 m
 	for d: Array in [[20.0, true], [40.0, true], [60.0, false], [90.0, false]]:
-		_target(Vector3(-46 + d[0], 0, -98 + (3.0 if d[1] else -2.0)), {"head_only": d[1], "label": "%d m%s" % [d[0], " – head only" if d[1] else ""], "display_name": "Archery target"})
+		_target(Vector3(-46 + d[0], 0, -98 + (3.0 if d[1] else -2.0)), {"head_only": d[1], "label": Localization.f("%d m – head only" if d[1] else "%d m", d[0]), "display_name": "Archery target"})
 	_target(Vector3(4, 0, -104), {"display_name": "Archery mover"}, Vector3(4, 0, -92))
 
 
@@ -228,6 +230,13 @@ func _physics_process(delta: float) -> void:
 			switch_hero(here)
 	if _near(ULT_PAD):
 		player.ultimate.add(35.0 * delta)
+	_pad_fx -= delta
+	if _pad_fx <= 0.0:
+		_pad_fx = 0.5
+		if _near(HEAL_PAD):
+			Effects.instance.motes(player.global_position, Combat.COLOR_HEAL, 1.0)
+		elif _near(ULT_PAD) and not player.ultimate.is_ready():
+			Effects.instance.motes(player.global_position, UIKit.GOLD, 1.0)
 	if _near(HEAL_PAD) and player.health.health < player.health.max_health:
 		_heal_tick += player.health.heal(150.0 * delta)
 		if _heal_tick >= 50.0:
@@ -262,5 +271,5 @@ func _process(_delta: float) -> void:
 		for i in range(1, _hits.size()):
 			sum += _hits[i][1]
 		dps = sum / span if span > 0.05 else 0.0
-	_dps_label.text = "DPS %d\nTotal %d" % [roundi(dps), roundi(dps_total)]
+	_dps_label.text = Localization.f("DPS %d\nTotal %d", [roundi(dps), roundi(dps_total)])
 	_dps_label.modulate = UIKit.GOLD if _hits.is_empty() or now - _hits[-1][0] < 1.0 else Color(0.85, 0.85, 0.8)

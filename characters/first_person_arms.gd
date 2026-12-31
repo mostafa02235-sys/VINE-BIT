@@ -9,11 +9,16 @@ var _kick := 0.0
 var _sway := Vector2.ZERO
 var _bob := 0.0
 var _busy := 0.0
+var _run := 0.0
+var _wall := 0.0
+var _air := 0.0
+var _t := 0.0
 var _visual: HeroVisual
 var _hands := {}
 var _rig: Node3D
 var skeleton: Skeleton3D
 var bow_draw := 0.0
+var _orbs: Array[MeshInstance3D] = []
 
 
 func setup(hero: HeroData, visual: HeroVisual) -> void:
@@ -33,6 +38,10 @@ func setup(hero: HeroData, visual: HeroVisual) -> void:
 		i.visible = i.name.begins_with("FPArms")
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		i.extra_cull_margin = 4.0
+		for k in i.mesh.get_surface_count():
+			var dressed := HeroVisual.dress_material(i.mesh.surface_get_material(k), hero) if i.visible else null
+			if dressed:
+				i.set_surface_override_material(k, dressed)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	HeroVisual.load_clips(_anim, hero)
 	_anim.play(hero.clips.aim)
@@ -42,7 +51,13 @@ func setup(hero: HeroData, visual: HeroVisual) -> void:
 		_hands[s] = BoneAttachment3D.new()
 		_hands[s].bone_name = "hand_" + s
 		skeleton.add_child(_hands[s])
+	for old in _orbs:
+		old.queue_free()
+	_orbs.clear()
 	match hero.weapon:
+		"orbs":
+			for side in ["l", "r"]:
+				_orbs.append(_orb(side))
 		"bow": _rig = BowRig.new()
 		"blades": _rig = BladeRig.new()
 	if _rig:
@@ -65,6 +80,29 @@ func hand_marker(side: String, rest_point: Vector3) -> Node3D:
 	_hands[side].add_child(n)
 	n.position = skeleton.get_bone_global_rest(skeleton.find_bone("hand_" + side)).affine_inverse() * rest_point
 	return n
+
+
+## STRIKER sees a small fireball hovering over each palm.
+func _orb(side: String) -> MeshInstance3D:
+	var o := MeshInstance3D.new()
+	var m := SphereMesh.new()
+	m.radius = 0.034
+	m.height = 0.068
+	m.radial_segments = 20
+	m.rings = 10
+	m.material = MaterialLibrary.material("orb")
+	o.mesh = m
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var x := 0.78 if side == "l" else -0.78
+	hand_marker(side, Vector3(x, 1.375, 0.06)).add_child(o)
+	return o
+
+
+## Shows the weapon off: the hero's flourish clip, or a slow turn for the others.
+func inspect() -> void:
+	play({"orbs": "Recharge", "bow": "BowDraw", "blaster": "PistolReload", "blades": "Deflect"}[_hero.weapon], 0.7)
+	if _busy > 1000.0:
+		_busy = 1.4
 
 
 func show_view(on: bool) -> void:
@@ -106,16 +144,22 @@ func kick_amount() -> float:
 	return _kick
 
 
-func update(delta: float, look: Vector2, speed: float, grounded: bool, recharge: float) -> void:
+func update(delta: float, look: Vector2, speed: float, grounded: bool, recharge: float, sprinting := false, wall := 0.0) -> void:
 	if _busy > 0.0 and _busy < 1000.0:
 		_busy -= delta
 		if _busy <= 0.0:
 			rest()
 	bow_draw = _visual.bow_draw
+	var motion: float = Settings.get_value("camera_motion")
 	_kick = move_toward(_kick, 0.0, delta * 5.5)
-	_sway = _sway.lerp(look.limit_length(0.05), 1.0 - exp(-10.0 * delta))
+	_sway = _sway.lerp(look.limit_length(0.05) * motion, 1.0 - exp(-10.0 * delta))
 	_bob += delta * speed * 1.55
-	var amp := clampf(speed / 9.0, 0, 1) * 0.022 * (1.0 if grounded else 0.0)
+	_run = lerpf(_run, 1.0 if sprinting and _busy <= 0.0 else 0.0, 1.0 - exp(-9.0 * delta))
+	_wall = lerpf(_wall, wall, 1.0 - exp(-14.0 * delta))
+	_air = lerpf(_air, 0.0 if grounded else 1.0, 1.0 - exp(-8.0 * delta))
+	_t += delta
+	var amp := clampf(speed / 9.0, 0, 1) * 0.024 * (1.0 if grounded else 0.0) * motion * (1.0 + _run * 0.8)
+	var breath := sin(_t * 1.7) * 0.0035
 	var k := _kick * _kick
-	position = _hero.first_person_offset + Vector3(_sway.x * 0.6 + cos(_bob) * amp, -absf(sin(_bob)) * amp + _sway.y * 0.6 - recharge * 0.10, k * 0.10)
-	rotation = Vector3(k * 0.05 - recharge * 0.08, 0, _sway.x * 0.5)
+	position = _hero.first_person_offset + Vector3(_sway.x * 0.6 + cos(_bob) * amp, -absf(sin(_bob)) * amp + breath + _sway.y * 0.6 - recharge * 0.10 - _run * 0.05 + _air * 0.03 * motion, k * 0.10 + _wall * 0.34)
+	rotation = Vector3(k * 0.05 - recharge * 0.08 - _run * 0.10 - _wall * 0.30, _run * 0.10, _sway.x * 0.5 + cos(_bob) * amp * 0.9)

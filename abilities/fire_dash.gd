@@ -24,6 +24,7 @@ func _start() -> void:
 	player.rig.add_shake(0.35)
 	Sfx.play("dash", 0)
 	Effects.instance.burst(player.center(), Color(1, 0.35, 0.08), 1.3)
+	player.visual.trail_ghosts(data.duration + 0.05)
 
 
 func _tick_active(_delta: float) -> void:

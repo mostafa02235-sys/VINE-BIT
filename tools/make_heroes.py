@@ -59,6 +59,9 @@ weapon = "{h['weapon']}"
 clips = {gd(h['clips'])}
 emotes = [{', '.join(gd(e) for e in h['emotes'])}]
 lobby_clip = "{h['lobby']}"
+idles = {gd(dict(striker=["IdleFoldArms","IdleYes"],hawk=["IdleFoldArms","Interact"],nova=["IdleFoldArms","Dance"],raven=["IdleFoldArms"])[id_])}
+movement = {gd(dict(striker={"lean":1.15,"sway":.015,"weight":15.0,"recoil":.05},hawk={"lean":1.35,"sway":.0,"weight":18.0,"recoil":.03},nova={"lean":.9,"sway":.03,"weight":12.0,"recoil":.07},raven={"lean":.65,"sway":.055,"weight":8.0,"recoil":.0})[id_])}
+proportions = {gd(dict(striker={"Head":1.05,"hand_l":1.10,"hand_r":1.10,"spine_03":1.03,"neck_01":.99,"foot_l":1.06,"foot_r":1.06},hawk={"Head":1.05,"spine_03":.96,"neck_01":1.03,"thigh_l":1.0},nova={"Head":1.07,"hand_l":1.10,"hand_r":1.10,"foot_l":1.05,"foot_r":1.05},raven={"spine_03":1.13,"neck_01":.92,"Head":1.0,"upperarm_l":1.05,"upperarm_r":1.05,"foot_l":1.08,"foot_r":1.08,"thigh_l":1.0})[id_])}
 lobby_light = {dict(striker=1.0,hawk=.62,nova=.4,raven=1.15)[id_]}
 first_person_offset = Vector3({f[0]}, {f[1]}, {f[2]})
 hit_radius = {h['hit'][0]}

@@ -4,6 +4,7 @@ extends Node3D
 
 var _t := 1.0
 var _size := 1.0
+var _calm := 1.0
 var _sparks: GPUParticles3D
 var _flame: GPUParticles3D
 var _ring: MeshInstance3D
@@ -84,6 +85,7 @@ func play(pos: Vector3, color: Color, size: float) -> void:
 		p.emitting = true
 	_ring_mat.albedo_color = color
 	_flash_mat.albedo_color = color.lightened(0.4)
+	_calm = 0.25 if Settings.get_value("reduced_flash") else 1.0
 	set_process(true)
 
 
@@ -93,7 +95,7 @@ func _process(delta: float) -> void:
 	_ring.scale = Vector3.ONE * lerpf(0.3, 1.9, 1.0 - pow(1.0 - k, 3.0)) * _size
 	_ring_mat.albedo_color.a = 1.0 - k
 	_flash.scale = Vector3.ONE * lerpf(2.0, 0.6, k) * _size
-	_flash_mat.albedo_color.a = maxf(1.0 - _t / 0.14, 0.0)
+	_flash_mat.albedo_color.a = maxf(1.0 - _t / 0.14, 0.0) * _calm
 	if _t >= 0.6:
 		visible = false
 		set_process(false)

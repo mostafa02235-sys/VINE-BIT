@@ -11,6 +11,13 @@ var _numbers := ObjectPool.new()
 var _rings := ObjectPool.new()
 var _domes := ObjectPool.new()
 var _flames := ObjectPool.new()
+var _debris := ObjectPool.new()
+var _marks := ObjectPool.new()
+var _motes := ObjectPool.new()
+var _shards := ObjectPool.new()
+## Set by the map: where the water is, and which ground material lies at a point.
+var water := AABB()
+var ground_kind := Callable()
 
 
 func _enter_tree() -> void:
@@ -23,12 +30,16 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	for p: Node in [_bursts, _numbers, _rings, _domes, _flames]:
+	for p: Node in [_bursts, _numbers, _rings, _domes, _flames, _debris, _marks, _motes, _shards]:
 		add_child(p)
 	_bursts.fill(14, func() -> Node3D: return ImpactBurst.new())
 	_numbers.fill(18, func() -> Node3D: return DamageNumber.new())
 	_rings.fill(5, func() -> Node3D: return EnergyRing.new(false))
 	_domes.fill(2, func() -> Node3D: return EnergyRing.new(true))
+	_debris.fill(14, func() -> Node3D: return SurfaceImpact.new())
+	_marks.fill(24, func() -> Node3D: return ImpactMark.new())
+	_motes.fill(4, func() -> Node3D: return Motes.new(false))
+	_shards.fill(2, func() -> Node3D: return Motes.new(true))
 	_flames.fill(16, func() -> Node3D: return FlamePatch.new())
 
 
@@ -62,6 +73,47 @@ func dome(pos: Vector3, color: Color, radius: float, time: float) -> void:
 
 func flame(pos: Vector3) -> void:
 	(_flames.take() as FlamePatch).play(pos)
+
+
+## Material under a ray: "metal", "concrete", "grass", "dirt" or "water".
+func surface_at(from: Vector3, dir: Vector3, length: float) -> String:
+	if in_water(from + dir * length) and dir.y < 0.0:
+		return "water"
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * length, Combat.WORLD))
+	return kind_of(hit.collider, hit.position) if hit else "concrete"
+
+
+func kind_of(body: Object, at: Vector3) -> String:
+	if body and body.has_meta("surface"):
+		var k: String = body.get_meta("surface")
+		return ground_kind.call(at) if k == "ground" and ground_kind.is_valid() else k
+	return "concrete"
+
+
+func in_water(p: Vector3) -> bool:
+	return water.size.y > 0.0 and water.has_point(p)
+
+
+## Debris plus wall mark, matched to the surface that was hit.
+func surface_impact(at: Vector3, normal: Vector3, kind: String, size := 1.0, mark := true) -> void:
+	(_debris.take() as SurfaceImpact).play(at, normal, kind, size)
+	if kind == "water":
+		ring(at - Vector3.UP * 0.2, Color(0.8, 0.98, 1.0), 1.5 * size, 0.7)
+	elif mark and kind in ["metal", "concrete"] and not Settings.get_value("reduced_effects"):
+		(_marks.take() as ImpactMark).play(at, normal, kind == "concrete", 0.55 * size)
+
+
+## Puff under the feet: steps, slides and landings.
+func dust(at: Vector3, size: float, kind: String) -> void:
+	(_debris.take() as SurfaceImpact).play(at, Vector3.UP, kind, size, kind in ["water", "grass"] and size > 0.55)
+
+
+func motes(at: Vector3, color: Color, size := 1.0) -> void:
+	(_motes.take() as Motes).play(at, color, size)
+
+
+func shards(at: Vector3, color: Color, radius: float) -> void:
+	(_shards.take() as Motes).play(at, color, radius)
 
 
 ## Thin glowing line between two moving points; the caller owns and frees it.

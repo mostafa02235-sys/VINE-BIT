@@ -8,8 +8,7 @@ var _n := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	Settings.values.quality = 0
-	Settings.apply_all()
+	Settings.use_preset(0)
 	while true:
 		await get_tree().create_timer(4.0, true, false, true).timeout
 		await RenderingServer.frame_post_draw

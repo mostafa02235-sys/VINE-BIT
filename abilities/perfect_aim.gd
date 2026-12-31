@@ -9,6 +9,7 @@ var _velocity := Vector3.ZERO
 var _swipe := 0.0
 var _hold := 0.0
 var _lost := 0.0
+var _scan := 0.0
 
 
 func _activate() -> bool:
@@ -21,8 +22,11 @@ func _start() -> void:
 	player.screen_tint.emit(Color(0.0, 0.13, 0.05), data.duration)
 	Sfx.play("ult_hawk", 0)
 	Effects.instance.ring(player.global_position, Color(0.25, 1, 0.45), 7.0, 0.7)
+	player.visual.start_aura(Color(0.25, 1.0, 0.45), data.duration)
+	player.rig.ultimate_shot()
 	target = null
 	_lost = 0.0
+	_scan = 0.0
 
 
 ## Valid = alive, in range, on screen side of the camera and with a clear line of sight.
@@ -86,6 +90,10 @@ func aim_solution() -> Vector3:
 
 func _tick_active(delta: float) -> void:
 	_hold = maxf(_hold - delta, 0.0)
+	_scan -= delta
+	if _scan <= 0.0:
+		_scan = 1.6
+		Effects.instance.ring(player.global_position, Color(0.25, 1, 0.45), 9.0, 1.2)
 	_swipe = lerpf(_swipe, 0.0, 1.0 - exp(-6.0 * delta)) + player.rig.last_look.x
 	if absf(_swipe) > 0.16 and _hold <= 0.0:
 		switch_target(signi(int(signf(_swipe))))
@@ -110,4 +118,5 @@ func _tick_active(delta: float) -> void:
 func _finish() -> void:
 	target = null
 	player.effects.remove("perfect_aim")
+	player.visual.stop_aura()
 	player.screen_tint.emit(Color.BLACK, 0.0)

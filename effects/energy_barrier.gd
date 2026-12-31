@@ -60,6 +60,8 @@ func close() -> void:
 	collision_layer = 0
 	Sfx.play_at("shield_break" if not health.is_alive() else "ult_end", center(), -4)
 	Effects.instance.burst(center(), Color(1, 0.35, 0.7), 2.0)
+	if not health.is_alive():
+		Effects.instance.shards(center(), Color(1, 0.35, 0.7), 1.4)
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector3(1.1, 0.03, 1), 0.2)
 	tw.tween_callback(queue_free)

@@ -16,12 +16,22 @@ func _start() -> void:
 	Sfx.play("ult_striker", 2)
 	Effects.instance.burst(player.center(), Color(0.7, 0.02, 0.05), 3.0)
 	Effects.instance.ring(player.global_position, Color(1, 0.08, 0.08), 6.0, 0.6)
+	player.visual.start_aura(Color(1.0, 0.06, 0.05), data.duration)
+	player.rig.ultimate_shot()
+	Effects.instance.surface_impact(player.global_position, Vector3.UP, player.ground_surface(), 2.0, false)
 	(player.abilities.primary as MagazineWeapon)._fill()
+
+
+func _tick_active(_delta: float) -> void:
+	# the shadow leaves copies of itself only while it moves fast
+	if Vector2(player.velocity.x, player.velocity.z).length() > 4.0 and not player.rig.first_person:
+		player.visual.trail_ghosts(0.12, Color(0.9, 0.02, 0.04))
 
 
 func _finish() -> void:
 	player.effects.remove("shadow_ghost")
 	player.visual.set_shadow_form(false)
+	player.visual.stop_aura()
 	player.screen_tint.emit(Color.BLACK, 0.0)
 	if player.health.is_alive():
 		Sfx.play("ult_end", -4)

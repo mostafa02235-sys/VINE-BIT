@@ -32,6 +32,7 @@ func _start() -> void:
 	_done = false
 	player.visual.fire("full", "Rush", 1.5)
 	Sfx.play("dash", 0)
+	player.visual.trail_ghosts(0.5)
 
 
 func _tick_active(_delta: float) -> void:

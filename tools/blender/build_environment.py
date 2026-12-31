@@ -5,7 +5,94 @@ from mathutils import Vector as V,noise,Matrix
 from envkit import Kit
 OUT=sys.argv[1]; MAP=sys.argv[2]; os.makedirs(OUT,exist_ok=True); os.makedirs(MAP,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); random.seed(11); COL={}
-def fin(k,a=35): COL[k.name]=k.finish(OUT,a)
+DRESS={}
+def fin(k,a=35):
+    if k.name in DRESS: DRESS[k.name](k)
+    COL[k.name]=k.finish(OUT,a)
+# ================= detail kit: pipes, vents, doors, signs, furniture =================
+def pipe(k,pts,r=.07,m='metal_dark',clamps=True):
+    k.tube(pts,r,m,10)
+    if clamps:
+        for p,q in zip(pts,pts[1:]):
+            d=V(q)-V(p); L=d.length
+            for t in ([.5] if L<3 else [.2,.5,.8]): c=V(p)+d*t; n=d.normalized(); k.tube([c-n*.05,c+n*.05],r*1.35,'panel_dark',10)
+def vent(k,c,sz,ax='z',n=6):
+    # louvred vent; ax = facing axis with sign
+    x,y,z=c; w,h=sz; s_=-1 if ax[0]=='-' else 1; a=ax[-1]; t=.09*s_
+    B=lambda u0,u1,y0,y1,d0,d1,m,b=.015: k.box(*( (x+u0,x+u1,y+y0,y+y1,*sorted((z+d0,z+d1))) if a=='z' else (*sorted((x+d0,x+d1)),y+y0,y+y1,z+u0,z+u1)),m,b,False)
+    B(-w/2,w/2,-h/2,h/2,0,t*.35,'panel_dark'); B(-w/2,w/2,h/2-.06,h/2,0,t,'metal_dark'); B(-w/2,w/2,-h/2,-h/2+.06,0,t,'metal_dark'); B(-w/2,-w/2+.06,-h/2,h/2,0,t,'metal_dark'); B(w/2-.06,w/2,-h/2,h/2,0,t,'metal_dark')
+    for i in range(n): q=-h/2+.1+(h-.2)*(i+.5)/n; B(-w/2+.05,w/2-.05,q-.016,q+.016,t*.3,t*.85,'metal_grate',.004)
+def quad(k,c,sz,mat,yaw=0,pitch=0):
+    bm=bmesh.new(); u=bm.loops.layers.uv.verify(); w,h=sz[0]/2,sz[1]/2; f=bm.faces.new([bm.verts.new(q) for q in ((-w,-h,0),(w,-h,0),(w,h,0),(-w,h,0))])
+    for l,q in zip(f.loops,((0,0),(1,0),(1,1),(0,1))): l[u].uv=q
+    k.add(bm,mat,Matrix.Translation(c)@Matrix.Rotation(math.radians(yaw),4,'Y')@Matrix.Rotation(math.radians(pitch),4,'X'),uv=-1)
+def screen(k,c,w,h,yaw=0,mat='holo_a'):
+    x,y,z=c; ca,sa=math.cos(math.radians(yaw)),math.sin(math.radians(yaw)); k.box(x-w/2-.05,x+w/2+.05,y-h/2-.05,y+h/2+.05,z-.05,z+.03,'panel_dark',.02,False,(0,yaw,0)); quad(k,(x+sa*.045,y,z+ca*.045),(w,h),mat,yaw)
+def table(k,x,y,z,w,d,h=.76,m='wood'):
+    k.box(x-w/2,x+w/2,y+h-.06,y+h,z-d/2,z+d/2,m,.02); [k.box(x+a*(w/2-.08)-.03,x+a*(w/2-.08)+.03,y,y+h-.06,z+b*(d/2-.08)-.03,z+b*(d/2-.08)+.03,'metal_dark',.01,False) for a in (-1,1) for b in (-1,1)]
+def chair(k,x,y,z,yaw=0,m='accent'):
+    c,s_=math.cos(math.radians(yaw)),math.sin(math.radians(yaw)); P=lambda a,b:(x+a*c+b*s_,z-a*s_+b*c)
+    k.lathe([(.26,0),(.26,.03),(.04,.06),(.04,.42),(.10,.44)],'metal_dark',(x,y,z),14); k.lathe([(0,.43),(.24,.44),(.27,.49),(.25,.54),(0,.54)],m,(x,y,z),18); q=P(0,-.23); k.box(q[0]-.22,q[0]+.22,y+.62,y+1.02,q[1]-.03,q[1]+.03,m,.03,False,(0,yaw,0))
+def sofa(k,x,y,z,w,yaw=0,m='accent'):
+    R=(0,yaw,0); c,s_=math.cos(math.radians(yaw)),math.sin(math.radians(yaw)); P=lambda a,b:(x+a*c+b*s_,z-a*s_+b*c)
+    for a,b,w_,d_,y0,y1,mm in ((0,0,w,.85,.10,.42,m),(0,-.36,w,.18,.42,.86,m),(-w/2+.08,.02,.18,.85,.42,.62,'panel_dark'),(w/2-.08,.02,.18,.85,.42,.62,'panel_dark')): q=P(a,b); k.box(q[0]-w_/2,q[0]+w_/2,y+y0,y+y1,q[1]-d_/2,q[1]+d_/2,mm,.07,y0<.2,R,3)
+def shelf(k,x,y,z,w,h=2.0,yaw=0):
+    ax=abs(yaw)>45; B=lambda u0,u1,y0,y1,d0,d1,m,b=.01,col=False: k.box(*((x+d0,x+d1,y+y0,y+y1,z+u0,z+u1) if ax else (x+u0,x+u1,y+y0,y+y1,z+d0,z+d1)),m,b,col)
+    B(-w/2,w/2,0,h,-.02,.02,'panel_dark',.01,True)
+    for u in (-w/2,w/2): B(u-.03,u+.03,0,h,-.2,.2,'metal_dark')
+    for i in range(4):
+        q=.15+i*(h-.3)/3; B(-w/2,w/2,q-.02,q+.02,-.2,.2,'metal_grate')
+        u=-w/2+.15; j=0
+        while u<w/2-.25: L=.18+((i*7+j*5)%4)*.07; B(u,u+L,q+.02,q+.2+((i+j)%3)*.06,-.14,.12,['crate','accent','panel','panel_dark','wood'][(i*2+j)%5],.015); u+=L+.06; j+=1
+def solar(k,x,y,z,n=3):
+    for i in range(n):
+        q=x+i*2.1; k.box(q-.95,q+.95,y+.55,y+.61,z-.6,z+.6,'panel_dark',.01,False,(-24,0,0)); k.box(q-.90,q+.90,y+.60,y+.625,z-.56,z+.56,'solar',.0,False,(-24,0,0)); [k.tube([(q+a*.7,y,z+b*.4),(q+a*.7,y+.55-b*.18,z+b*.4)],.03,'metal_dark',6) for a in (-1,1) for b in (-1,1)]
+def dress_centre(k):
+    W,D,H=15,10,4.2; F2=H+.3; H2=F2+3.9; R=H2+.35
+    for z,s_ in ((D+.19,1),(-D-.19,-1)):      # facade rhythm: ribs, plinth, cornice
+        for x in (-13.6,-7.85,-3.2,3.2,7.85,13.6): k.box(x-.16,x+.16,.2,R-.3,*sorted((z,z+.18*s_)),'panel_dark',.03,False); k.box(x-.03,x+.03,1.2,R-1.2,*sorted((z+.17*s_,z+.20*s_)),'glow_green',.0,False)
+        for a,b in ((-15,-2.4),(2.4,15)): k.box(a,b,.12,.62,*sorted((z,z+.10*s_)),'tech',.02,False)
+        k.box(-15,15,F2+3.35,F2+3.6,*sorted((z,z+.14*s_)),'metal_dark',.03,False)
+    pipe(k,[(-14.5,.1,-D-.42),(-14.5,R+.5,-D-.42),(-14.5,R+.9,-D+.2)],.10); pipe(k,[(-14.1,.1,-D-.42),(-14.1,3.6,-D-.42),(-5.2,3.6,-D-.42),(-5.2,R+.3,-D-.42)],.07); pipe(k,[(14.4,.1,-D-.42),(14.4,R+.6,-D-.42)],.12)
+    for x in (-10,2.9,11): vent(k,(x,F2+2.6 if x>5 else 3.55,-D-.16),(1.5,.7),'-z')
+    vent(k,(-W-.16,3.4,-7.6),(1.4,.8),'-x'); vent(k,(W+.16,3.4,-8),(1.4,.8),'x'); vent(k,(W+.16,F2+2.4,8),(1.6,.9),'x')
+    for q in (-1,1): k.box(q*1.75-.42,q*1.75+.42,.14,3.1,D-.06,D+.02,'tech',.02,False); k.box(q*1.36-.025,q*1.36+.025,.3,3.0,D-.09,D+.05,'glow_green',.0,False)
+    quad(k,(0,F2+4.55,D+.64),(7.2,1.5),'holo_b'); [k.box(x-.05,x+.05,R-.4,R+1.0,D+.50,D+.60,'metal_dark',.01,False) for x in (-3.5,3.5)]
+    solar(k,-2.5,R,-7.6,4); pipe(k,[(9,R+.7,-5.2),(9,R+.7,-3.2),(5.5,R+.7,-3.2),(5.5,R,-3.2)],.22,'panel'); pipe(k,[(12,R+.5,-5.2),(12,R+.5,1),(13.6,R+.5,1),(13.6,R,1)],.14); k.lathe([(.9,0),(.9,2.0),(.7,2.4),(0,2.5)],'panel',(-12.2,R,-.4),24); k.torus((-12.2,R+1.2,-.4),.92,.05,'accent',28,6); k.col((-12.2,R+1.2,-.4),(1.6,2.4,1.6))
+    # ground floor: lounge, office, monitor wall, ceiling ducts
+    sofa(k,-9.6,.12,7.6,2.6,180); sofa(k,-11.9,.12,5.4,2.0,90); table(k,-9.6,.12,5.6,1.5,.9,.42); screen(k,(-9.6,2.2,-9.80),3.6,1.6,0,'holo_a'); shelf(k,-5.4,.12,-2,3.0,2.1,90); shelf(k,5.4,.12,-6.6,2.4,2.1,90)
+    table(k,9.4,.12,6.6,2.4,1.0); chair(k,9.0,.12,7.6,180); chair(k,10.0,.12,5.6); screen(k,(9.4,1.35,6.5),1.1,.6,180,'holo_b'); table(k,12.6,.12,3.4,1.0,2.4); chair(k,11.6,.12,3.4,90)
+    for x in (-9.5,9.5): k.box(x-.35,x+.35,H-.50,H-.05,-9.6,9.6,'metal_grate',.04,False); [vent(k,(x-.36,H-.28,z),(.7,.3),'-x',3) for z in (-6,0,6)]
+    k.box(-4.2,4.2,.125,.14,4.2,8.8,'accent',.0,False); k.box(-4.0,4.0,.13,.145,4.4,8.6,'panel_dark',.0,False)
+    # upper floor: briefing table, beds, lockers
+    table(k,3,F2,5.6,3.4,1.6); [chair(k,3+a*1.1,F2,5.6+b*1.35,180 if b>0 else 0) for a in (-1,0,1) for b in (-1,1)]; quad(k,(3,F2+1.25,5.6),(1.6,.9),'holo_a',0,-20); shelf(k,14.6,F2,-4.5,3.2,2.1,90); shelf(k,-3.2,F2,-6,3.6,2.1,90); sofa(k,-11,F2,7.8,2.8,180)
+    for i in range(4): k.box(-14.6,-13.9,F2,F2+2.0,-9.4+i*.8,-8.7+i*.8,'panel_dark',.03,i in (0,3)); k.box(-13.9,-13.88,F2+1.2,F2+1.24,-9.2+i*.8,-8.9+i*.8,'glow_green',.0,False)
+DRESS['training_centre']=dress_centre
+def dress_hangar(k):
+    W,L=12,17
+    for z in (-12,-4,4,12): pipe(k,[(-W+.55,.15,z),(-W+.55,2.6,z),(-W+1.4,5.2,z)],.06); pipe(k,[(W-.55,.15,z),(W-.55,2.6,z),(W-1.4,5.2,z)],.06)
+    pipe(k,[(-W+.7,2.5,-L+.5),(-W+.7,2.5,L-.5)],.11,'accent'); pipe(k,[(W-.7,2.5,-L+.5),(W-.7,2.5,L-.5)],.11,'accent')
+    for z in (-9,9): vent(k,(W+.30,1.5,z),(2.0,1.0),'x'); vent(k,(-W-.30,1.5,z),(2.0,1.0),'-x')
+    k.box(-8,8,8.8,9.05,-.25,.25,'accent',.03,False); k.box(1.2,2.4,8.2,8.8,-.5,.5,'metal_dark',.05,False); k.tube([(1.8,8.2,0),(1.8,5.9,0)],.03,'metal_dark',6); k.torus((1.8,5.75,0),.16,.05,'metal_dark',18,6,'Z')
+    # engine on a stand, tool wall, barrels, floor stripes
+    k.box(5.2,8.2,.1,.5,-7.4,-5.0,'metal_dark',.05); k.lathe([(0,-1.5),(.55,-1.45),(.75,-1.0),(.78,.2),(.6,.9),(.42,1.5),(.30,1.55),(0,1.2)],'panel',(6.7,1.35,-6.2),28,'X'); [k.torus((6.7+x,1.35,-6.2),.80-abs(x)*.12,.05,'metal_dark',28,6,'X') for x in (-1.0,-.4,.2)]; k.lathe([(0,0),(.30,.02),(.36,.10),(0,.12)],'glow_cyan',(8.2,1.35,-6.2),20,'X')
+    for i in range(5): a=i*1.3; x,z=8.8+math.cos(a)*.7,9.5+math.sin(a)*.7; k.lathe([(.30,0),(.32,.04),(.30,.1),(.32,.42),(.30,.5),(.32,.85),(.30,.92),(0,.92)],['accent','crate','metal_dark'][i%3],(x,.1,z),18)
+    k.col((8.8,.6,9.5),(2,1.1,2)); shelf(k,11.3,.1,-1.5,4.0,2.0,90)
+    for z in range(-15,16,3): k.box(-1.6,-1.45,.10,.112,z-1,z+1,'glow_white',.0,False); k.box(1.45,1.6,.10,.112,z-1,z+1,'glow_white',.0,False)
+    quad(k,(0,11.6,L+.35),(6.4,1.3),'holo_b'); quad(k,(0,11.6,-L-.35),(6.4,1.3),'holo_b',180)
+DRESS['hangar']=dress_hangar
+def dress_lab(k):
+    W,D,H=7,6,4; R=H+.35
+    for x in (-6.7,-2.0,2.0,6.7): k.box(x-.12,x+.12,.15,H,D+.15,D+.30,'panel_dark',.03,False)
+    pipe(k,[(-W-.35,.1,-4.4),(-W-.35,H+.8,-4.4),(-5,H+.8,-4.4)],.10); pipe(k,[(-W-.35,.1,-4.0),(-W-.35,2.0,-4.0),(-W-.35,2.0,4.6),(-W-.35,.1,4.6)],.07,'accent'); vent(k,(2,3.45,-D-.16),(1.2,.6),'-z'); vent(k,(W+.16,3.2,2.5),(1.4,.7),'x')
+    solar(k,-2.2,R,-3.4,3); k.lathe([(0,0),(1.0,.32),(1.25,.75),(1.2,.75),(.95,.40),(0,.1)],'panel',(4.8,R+1.3,-3.6),28); k.tube([(4.8,R,-3.6),(4.8,R+1.4,-3.6)],.07,'metal_dark',8)
+    table(k,3.5,.12,3.9,2.6,.9); chair(k,3.5,.12,4.9,180); screen(k,(3.5,1.45,-.3),1.6,.8,0,'holo_a'); shelf(k,-1.6,.12,-5.6,2.6,2.0); quad(k,(-.6,2.3,1.6),(1.4,1.4),'holo_a',30); k.lathe([(.7,0),(.7,.12),(.5,.2),(0,.2)],'panel_dark',(-.6,.12,1.6),28); k.torus((-.6,.32,1.6),.5,.03,'glow_cyan',28,6)
+    quad(k,(0,3.55,D+.33),(2.6,.55),'holo_b')
+DRESS['lab']=dress_lab
+def dress_spire(k):
+    for i in range(10): a=i*math.pi/5+.31; x,z=math.cos(a)*7.6,math.sin(a)*7.6; k.box(x-.9,x+.9,.0,.46,z-.26,z+.26,'wood',.04,True,(0,-math.degrees(a)+90,0)) if i%2 else k.lathe([(.55,0),(.62,.5),(.55,.55),(.5,.45),(0,.45)],'concrete',(x,0,z),20)
+DRESS['vine_spire']=dress_spire
+
 
 # ================= buildings =================
 def ac(k,x,y,z):
@@ -256,11 +343,65 @@ k.box(-.135,.135,1.80,1.87,.135,.20,'glow_orange',.03,False)
 for s in (-1,1): k.lathe([(0,-.13),(.09,-.10),(.13,0),(.09,.10),(0,.13)],'panel_dark',(s*.40,1.36,0),20,'X'); k.tube([(s*.44,1.32,0),(s*.52,1.12,.02),(s*.50,.92,.08)],[.062,.055,.045],'panel',12); k.lathe([(0,-.08),(.075,-.03),(.07,.04),(0,.08)],'panel_dark',(s*.50,.86,.09),16)
 k.cols=[]; fin(k,40)
 
+# ================= 0.3 props =================
+k=Kit('bench'); k.box(-1,1,.40,.47,-.24,.24,'wood',.015); k.box(-1,1,.62,.95,-.27,-.21,'wood',.015,False,(8,0,0)); [k.box(x-.05,x+.05,0,.9,-.24,-.16,'metal_dark',.01,False) or k.box(x-.05,x+.05,0,.42,-.24,.22,'metal_dark',.02,False) for x in (-.8,.8)]; k.cols=[[0,.3,0,2,.6,.5,0,0,0]]; fin(k)
+k=Kit('sign_post'); k.lathe([(.20,0),(.20,.12),(.07,.2),(.06,3.3),(0,3.34)],'metal_dark',n=14)
+for y,yw,m in ((2.95,0,'accent'),(2.52,35,'panel_dark'),(2.09,-50,'accent')):
+    c_,s_=math.cos(math.radians(yw)),math.sin(math.radians(yw)); k.box(.72*c_-.70,.72*c_+.70,y-.16,y+.16,-.72*s_-.03,-.72*s_+.03,m,.02,False,(0,yw,0)); quad(k,(.72*c_+.036*s_,y,-.72*s_+.036*c_),(1.2,.24),'sign',yw)
+k.cols=[[0,1.5,0,.25,3,.25,0,0,0]]; fin(k)
+k=Kit('holo_board'); k.box(-1.5,1.5,0,.22,-.35,.35,'panel_dark',.05); k.box(-1.35,1.35,.20,.26,-.22,.22,'glow_green',.02,False); [k.box(x-.06,x+.06,.2,2.9,-.08,.08,'metal_dark',.02,False) for x in (-1.45,1.45)]; k.box(-1.5,1.5,2.86,3.0,-.12,.12,'panel_dark',.04,False); quad(k,(0,1.6,.0),(2.7,2.4),'holo_a'); quad(k,(0,1.6,-.01),(2.7,2.4),'holo_a',180); k.cols=[[0,1.5,0,3.0,3.0,.3,0,0,0]]; fin(k)
+k=Kit('barrel'); k.lathe([(.29,0),(.31,.03),(.29,.09),(.31,.40),(.29,.46),(.31,.52),(.31,.80),(.29,.86),(.31,.90),(.28,.93),(.27,.89),(0,.89)],'crate',n=22); k.lathe([(.315,.56),(.315,.74)],'accent',n=22); k.cols=[[0,.46,0,.56,.92,.56,0,0,0]]; fin(k)
+k=Kit('terminal'); k.box(-.35,.35,0,1.0,-.22,.22,'panel_dark',.06); k.box(-.45,.45,.98,1.06,-.32,.30,'accent',.02,False,(18,0,0)); quad(k,(0,1.42,-.05),(.95,.62),'holo_a',0,-10); k.box(-.36,.36,.10,.14,.21,.235,'glow_green',.0,False); k.cols=[[0,.55,0,.7,1.1,.5,0,0,0]]; fin(k)
+k=Kit('planter_box'); k.box(-1.3,1.3,0,.62,-.55,.55,'concrete',.07); k.box(-1.18,1.18,.5,.60,-.43,.43,'dirt',.01,False); k.box(-1.32,1.32,.26,.31,-.57,.57,'accent',.01,False); k.cols=[[0,.31,0,2.6,.62,1.1,0,0,0]]; fin(k)
+k=Kit('bollard'); k.lathe([(.16,0),(.16,.75),(.13,.86),(0,.9)],'metal_dark',n=14); k.lathe([(.165,.55),(.165,.66)],'glow_green',n=14); k.cols=[[0,.45,0,.3,.9,.3,0,0,0]]; fin(k)
+k=Kit('pipe_stack'); 
+for i,(x,y) in enumerate(((-.62,.3),(0,.3),(.62,.3),(-.31,.83),(.31,.83))): bm=bmesh.new(); k.lathe([(.30,-1.7),(.30,1.7),(.25,1.7),(.25,-1.7),(.30,-1.7)],'metal_grate',(x,y,0),18,'Z')
+[k.box(-1.0,1.0,0,.10,z-.08,z+.08,'wood',.01,False) for z in (-1.1,1.1)]; k.cols=[[0,.55,0,1.9,1.1,3.4,0,0,0]]; fin(k)
+k=Kit('power_unit'); k.box(-1.1,1.1,0,.15,-.8,.8,'concrete',.02); k.box(-1.0,1.0,.15,1.7,-.7,.7,'tech',.06); vent(k,(0,1.1,.70),(1.5,.8),'z'); pipe(k,[(-1.05,1.3,-.3),(-1.45,1.3,-.3),(-1.45,-.3,-.3)],.08); k.box(-.9,.9,1.42,1.47,.69,.73,'glow_orange',.0,False); k.cols=[[0,.85,0,2.2,1.7,1.6,0,0,0]]; fin(k)
+k=Kit('drill_rig')      # training equipment: swing-through striking frame
+[k.lathe([(.35,0),(.35,.12),(.09,.2),(.08,2.7)],'metal_dark',(x,0,0),16) for x in (-1.3,1.3)]; k.tube([(-1.35,2.65,0),(1.35,2.65,0)],.07,'accent',10)
+for x in (-.65,0,.65): k.tube([(x,2.62,0),(x,2.05,0)],.018,'metal_dark',6); k.lathe([(.0,.62),(.16,.66),(.19,.8),(.19,1.85),(.15,2.0),(0,2.05)],'panel_dark',(x,0,0),18); k.lathe([(.195,1.15),(.195,1.28)],'glow_orange',(x,0,0),18)
+k.cols=[[-1.3,1.3,0,.3,2.6,.3,0,0,0],[1.3,1.3,0,.3,2.6,.3,0,0,0]]; fin(k)
+k=Kit('bridge'); k.box(-1.5,1.5,-.16,0,-6,6,'wood',.02); [k.box(-1.55,1.55,-.30,-.14,z-.12,z+.12,'metal_dark',.02,False) for z in (-5.5,-2.75,0,2.75,5.5)]
+for q in (-1,1): k.box(q*1.5-.07,q*1.5+.07,-.36,-.10,-6,6,'metal_dark',.02,False); k.rail((q*1.45,-6),(q*1.45,6),0,1.05,True)
+for z in (-6,6): [k.tube([(q*1.2,-4.5,z),(q*1.2,-.2,z)],.14,'metal_dark',10) for q in (-1,1)]
+fin(k)
+k=Kit('kerb'); k.box(-1.01,1.01,-.3,.10,-.10,.10,'concrete',.025,False); fin(k)
+def pine(name,seed,h):
+    k=Kit(name); random.seed(seed); k.tube([(0,-.4,0),(.02,h*.35,.02),(0,h*.96,0)],[.24,.16,.03],'bark',10,uv=.5); k.cols=[[0,h*.3,0,.5,h*.6,.5,0,0,0]]; lay=9
+    for i in range(lay):
+        t=i/(lay-1); y=h*(.20+.74*t); R=(1-t)**.85*h*.27+.18; n=max(5,int(11-5*t))
+        for j in range(n):
+            a=j*2*math.pi/n+i*.7+random.uniform(-.15,.15); d=V((math.cos(a),0,math.sin(a))); sd=V((-d.z,0,d.x)); L=R*random.uniform(.85,1.12); w=L*.40; b=V((0,y,0)); bm=bmesh.new(); u=bm.loops.layers.uv.verify(); P=[b-sd*w*.35+V((0,.1,0)),b+sd*w*.35+V((0,.1,0)),b+d*L*.6+sd*w-V((0,L*.20,0)),b+d*L-V((0,L*.42,0)),b+d*L*.6-sd*w-V((0,L*.20,0))]; vs=[bm.verts.new(q) for q in P]
+            for f,uv_ in (((0,1,2),((.35,1),(.65,1),(.98,.42))),((0,2,4),((.35,1),(.98,.42),(.02,.42))),((4,2,3),((.02,.42),(.98,.42),(.5,.02)))):
+                q=bm.faces.new([vs[z] for z in f])
+                for l,w_ in zip(q.loops,uv_): l[u].uv=w_
+            k.add(bm,'needles',smooth=True,uv=-1)
+    fin(k,180)
+pine('tree_pine',4,8.4)
+def tallrock(name,seed,s):
+    k=Kit(name,.3); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=5,radius=1); o=V((seed*2.3,seed*1.1,seed*.7))
+    for v in bm.verts:
+        n=v.co.normalized(); st=round(n.y*5+.6*noise.noise(n*1.3+o))/5; d=1+.30*noise.noise(n*1.4+o)+.10*noise.noise(n*4+o)+.03*noise.noise(n*11+o); v.co=V((n.x*s[0]*(1-.10*st),(n.y*.55+st*.45)*s[1],n.z*s[2]*(1-.10*st)))*d
+    k.add(bm,'rock',smooth=True); fin(k,50); COL[name]=[[0,0,0,s[0]*1.5,s[1]*1.7,s[2]*1.5,0,0,0]]
+tallrock('cliff_a',3,(4.2,4.6,3.2)); tallrock('cliff_b',9,(3.0,6.2,2.8))
+
 # ================= lobby =================
+k=Kit('lobby_roof')     # rooftop headquarters: deck, glass balustrade, side towers, gantry, planters
+k.box(-16,16,-1.6,-.36,-13,9,'concrete',.05,False); k.box(-15.2,15.2,-.37,-.34,-12.2,8,'tech',.0,False)
+for x in (-9.5,-6.9,6.9,9.5): k.box(x-.05,x+.05,-.35,-.325,-12,8,'glow_green',.0,False)
+for z in (-10.4,-7.6): k.box(-6.8,6.8,-.35,-.325,z-.04,z+.04,'glow_white',.0,False)
+for i in range(-7,8): x=i*2.1; k.box(x-1.0,x+1.0,-.3,.75,-12.42,-12.36,'glass',.0,False); k.box(x+1.0,x+1.1,-.36,.85,-12.46,-12.30,'metal_dark',.01,False)
+k.box(-15.8,15.8,.75,.83,-12.48,-12.28,'metal_dark',.02,False); k.box(-15.8,15.8,.70,.74,-12.30,-12.26,'glow_green',.0,False)
+for q in (-1,1):
+    k.box(q*11.6-2.0,q*11.6+2.0,-.36,4.2,-11.2,-5.4,'panel',.12,False); k.box(q*11.6-2.1,q*11.6+2.1,4.1,4.5,-11.3,-5.3,'panel_dark',.08,False); k.box(q*9.58-.03,q*9.58+.03,.2,3.6,-10.6,-6.0,'tech',.02,False); k.box(q*9.52-.03,q*9.52+.03,2.7,2.8,-10.8,-5.8,'glow_green',.0,False); vent(k,(q*11.6,3.3,-5.40),(2.2,.8),'z'); k.box(q*11.6-1.5,q*11.6+1.5,.4,2.6,-5.42,-5.34,'glass',.0,False)
+    pipe(k,[(q*13.8,-.3,-5.0),(q*13.8,4.8,-5.0),(q*12.4,4.8,-7)],.12); k.lathe([(0,0),(.9,.30),(1.15,.75),(1.1,.75),(.85,.38),(0,.1)],'panel',(q*11.0,5.6,-8.6),28); k.tube([(q*11.0,4.5,-8.6),(q*11.0,5.7,-8.6)],.08,'metal_dark',8); k.tube([(q*12.9,4.5,-9.8),(q*12.9,9.6,-9.8)],[.10,.03],'metal_dark',8); k.lathe([(0,0),(.09,.05),(0,.18)],'glow_red',(q*12.9,9.6,-9.8),10)
+    planter(k,q*8.4,-.36,1.6,1.3,4.6); quad(k,(q*7.8,2.05,-8.6),(3.0,1.9),'holo_a',q*-22); k.box(q*7.8-.9,q*7.8+.9,-.36,-.16,-8.9,-8.3,'panel_dark',.04,False); k.box(q*7.8-.8,q*7.8+.8,-.17,-.13,-8.75,-8.45,'glow_green',.0,False); sofa(k,q*8.2,-.36,-3.2,2.2,q*-70)
+k.tube([(-9.6,4.3,-8.3),(-6,5.4,-8.3),(0,5.8,-8.3),(6,5.4,-8.3),(9.6,4.3,-8.3)],.16,'metal_dark',10); k.tube([(-9.6,4.0,-8.3),(-6,5.1,-8.3),(0,5.5,-8.3),(6,5.1,-8.3),(9.6,4.0,-8.3)],.05,'glow_green',8); [k.lathe([(0,0),(.22,-.05),(.28,-.35),(0,-.36)],'panel_dark',(x,5.3-abs(x)*.05,-8.1),18) for x in (-4,-1.5,1.5,4)]; k.cols=[]; fin(k)
 k=Kit('lobby_platform'); k.lathe([(4.6,-1.2),(4.9,-.75),(4.9,-.35),(4.5,-.22),(3.5,-.22),(3.45,-.02),(3.3,0),(0,0)],'panel_dark',n=96); k.lathe([(4.52,-.215),(4.4,-.18),(4.2,-.215)],'glow_green',n=96); k.lathe([(3.05,.0),(3.0,.014),(2.92,.0)],'glow_green',n=96); k.lathe([(1.45,.0),(1.42,.012),(1.36,.0)],'glow_white',n=72)
-for i in range(12): a=i*math.pi/6; k.box(3.62,4.3,-.22,-.12,-.32,.32,'panel',.05,False); 
+for i in range(12): a=i*math.pi/6; k.box(3.62,4.3,-.22,-.12,-.32,.32,'panel',.05,False)
 for i in range(8):
-    a=i*math.pi/4+.39; p=(math.cos(a)*5.4,-.4,math.sin(a)*5.4); k.lathe([(.32,-1),(.32,.2),(.18,.4),(.12,1.0),(.2,1.1),(0,1.16)],'panel',p,20); k.torus((p[0],.2,p[2]),.17,.03,'glow_green',20,6)
+    a=i*math.pi/4+.39; p=(math.cos(a)*5.4,-.36,math.sin(a)*5.4); k.lathe([(.30,0),(.30,.08),(.20,.12),(0,.12)],'panel_dark',p,20); k.torus((p[0],-.24,p[2]),.17,.025,'glow_green',20,6)
 fin(k)
 for i,(h,prof) in enumerate([(46,[(7,0),(7,8),(6.2,9),(6.0,34),(4.4,38),(3.2,46),(.3,47),(.2,58)]),(34,[(8,0),(8,24),(7,25),(6.6,33),(5.6,34),(0,34.4)]),(62,[(6,0),(5,18),(4.4,40),(4.9,55),(3.2,62),(0,63)]),(28,[(9,0),(9.4,6),(9,20),(6,26),(0,28)])]):
     k=Kit(f'city_tower_{i}'); n=[8,6,40,40][i]; bm=bmesh.new(); u=bm.loops.layers.uv.verify(); R=[]
@@ -314,7 +455,15 @@ for x,z,y,a,b in [(66,52,0,24,20)]: Rm=np.maximum(Rm,(1-sm(0,.6,np.maximum(abs(X
 Gm=np.clip((1-sm(3.4,6.4,RD+(nz[...,1]-.5)*4))*.9,0,1); Gm=np.maximum(Gm,np.clip((nz[...,2]-.66)*5,0,.8)); dp=np.hypot(X-pond[0],(Z-pond[1])*1.2); Gm=np.maximum(Gm,(1-sm(24,31,dp+(nz[...,0]-.5)*6)))
 rg=(abs(X+58)<15)&(Z<68)&(Z>14); Gm=np.maximum(Gm,rg*(.55+.4*nz[...,0]))
 Bm=(1-sm(.07,.16,abs(RD-2.7)))*(np.hypot(X,Z)>20.5); Bm=np.maximum(Bm,1-sm(.08,.18,abs(np.hypot(X,Z)-18.6))); Bm=np.maximum(Bm,1-sm(.08,.18,abs(np.hypot(X,Z)-10.8)))
-Image.fromarray((np.stack([Rm,Gm,Bm*Rm],-1).clip(0,1)*255).astype('uint8')).save(f'{MAP}/splat.png')
+# paved strip beside the main street and round the plaza (alpha), worn paths in the grass
+Pm=np.zeros((M,M)); SD=np.full((M,M),1e9)
+for a,b in (((0,18),(0,98)),((0,-40),(0,-18)),((-18,0),(-48,-3.8))): SD=np.minimum(SD,segd(a,b))
+Pm=(1-sm(5.3,5.5,SD))*(1-Rm); Pm=np.maximum(Pm,(1-sm(23.2,23.6,np.hypot(X,Z)))*(1-Rm))
+TR=np.full((M,M),1e9)
+for t_ in ([(5,34),(18,40),(30,56)],[(-5,52),(-20,48),(-42,40)],[(-88,-60),(-70,-30)],[(98,-30),(112,-52),(116,-66)],[(116,-110),(104,-122),(60,-126)],[(100,95),(88,80)],[(-108,50),(-112,84),(-110,100)]):
+    for a,b in zip(t_,t_[1:]): TR=np.minimum(TR,segd(a,b))
+Gm=np.maximum(Gm,(1-sm(.7,1.7,TR+(nz[...,0]-.5)*1.6))*.95); Gm=Gm*(1-Pm)
+Image.fromarray((np.stack([Rm,Gm,Bm*Rm,Pm],-1).clip(0,1)*255).astype('uint8')).save(f'{MAP}/splat.png')
 # props
 random.seed(5); pr=[]
 def put(n,x,z,yaw=0,y=None,s=1.0,tint=None): pr.append([n,round(x,2),round(hat(x,z) if y is None else y,3),round(z,2),round(yaw,1),round(s,3),tint or ''])
@@ -341,7 +490,31 @@ def scatter(names,n,md,m,smin,smax,clus=False):
         if clus and noise.noise(V((x*.03,z*.03,1.7)))<-.05: continue
         if not ok(x,z,m) or any(math.hypot(x-a,z-b)<md for a,b in T): continue
         T.append((x,z)); s=random.uniform(smin,smax); put(random.choice(names),x,z,random.uniform(0,360),hat(x,z)-(.05 if names[0]!='rock_a' else .25*s),s); c+=1
-scatter(['tree_a','tree_b','tree_a','tree_c'],150,5.0,1.5,.8,1.25,True); scatter(['rock_a','rock_b','rock_c','rock_a'],70,3.2,.5,.6,1.5); scatter(['bush'],150,2.0,-1.5,.8,1.6,True)
+# designed places first, so scattered nature keeps clear of them
+def spot(n,x,z,yaw=0,y=None,s=1.0): put(n,x,z,yaw,y,s); T.append((x,z))
+for z in (22,44,56,68,90): spot('bench',5.0,z,-90); spot('bench',-5.0,z+5,90) if z not in (22,) else None
+for x,z,a in ((4.9,41,-60),(-5.0,70,30),(-23,-6,100),(20,-10,-20),(-22,-51,60),(88,74,-140),(-98,-36,80)): spot('sign_post',x,z,a)
+for x,z,a in ((-5.4,20.5,35),(17.5,-52,-30),(-17,-46.5,25),(22,58,150)): spot('holo_board',x,z,a)
+for a in range(8): t=a*math.pi/4; spot('planter_box',math.cos(t)*18.2,math.sin(t)*18.2,-math.degrees(t)+90,0) if a not in (0,2,4,6) else None
+for a in range(16): t=a*math.pi/8+.2; put('bollard',math.cos(t)*19.6,math.sin(t)*19.6,0,0)
+for x,z,a,y in ((-79,-20,10,1.0),(-65,11,80,1.0),(44,-60,0,None),(20,72,0,None)): spot('power_unit',x,z,a,y)
+for x,z,a,y in ((80,40.5,20,CY),(48.5,57,80,CY),(-80,-22,0,None)): spot('pipe_stack',x,z,a,y)
+for x,z in ((57,46.5),(57.7,46.1),(57.2,45.7),(72.5,47),(73.2,47.3),(81,57),(-61,10),(-61.6,10.5)): put('barrel',x,z,random.uniform(0,90),CY if x>0 else 1.0)
+for x,z,a in ((-17,33,0),(-17,43,0),(-46,28,90)): spot('drill_rig',x,z,a,.2 if x>-20 else None)
+for x,z,a,y in ((3.2,20.4,20,None),(-9.5,39.5,120,None),(36,57,180,None)): spot('terminal',x,z,a,y)
+# footbridge over the pond
+by=max(hat(116,-88-19),hat(116,-88+19))+.12
+for i in (-1,0,1): put('bridge',116,-88+i*12,0,by)
+T+= [(116,z) for z in range(-112,-60,4)]
+# kerbs along the paved main street and the plaza approach
+def kerbline(p,q,off):
+    a=V((p[0],0,p[1])); b=V((q[0],0,q[1])); d=(b-a).normalized(); n=V((-d.z,0,d.x)); L=(b-a).length
+    for i in range(int(L//2)):
+        for sd in (-1,1): c=a+d*(i*2+1)+n*sd*off; put('kerb',c.x,c.z,math.degrees(math.atan2(-d.z,d.x)),hat(c.x,c.z)-.01)
+kerbline((0,21),(0,98),3.55); kerbline((0,-38),(0,-21),3.55); kerbline((-21,0),(-48,-3.8),3.55)
+for x,z,a in ((-118,-60,20),(-122,-52,70),(-70,-112,40),(-104,-116,10),(128,60,30),(124,72,80),(118,120,0),(-128,120,50),(-100,128,10),(40,-138,0),(20,-134,60),(130,-128,30),(70,-120,20)): spot('cliff_a' if (x+z)%8 else 'cliff_b',x,z,a,hat(x,z)-1.0,random.uniform(.85,1.35))
+scatter(['tree_pine'],58,4.2,1.5,.75,1.35,True)
+scatter(['tree_a','tree_b','tree_a','tree_c'],110,5.0,1.5,.8,1.25,True); scatter(['rock_a','rock_b','rock_c','rock_a'],70,3.2,.5,.6,1.5); scatter(['bush'],150,2.0,-1.5,.8,1.6,True)
 for i in range(26): a=i/26*6.283; r=28+random.uniform(-2,3); x,z=pond[0]+math.cos(a)*r,pond[1]+math.sin(a)*r/1.2; put(random.choice(['rock_a','rock_c','bush']),x,z,random.uniform(0,360),None,random.uniform(.5,1.1))
 for i in range(-7,8):
     for x,z in ((i*20,-143),(i*20,143),(-143,i*20),(143,i*20)): 

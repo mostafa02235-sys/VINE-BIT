@@ -18,10 +18,8 @@ func frames(n: int) -> void:
 
 func _run() -> void:
 	var only := OS.get_environment("ONLY")
-	Settings.values.quality = int(OS.get_environment("QUALITY")) if OS.has_environment("QUALITY") else 2
-	for k in ["shadows", "aa", "render_scale"]:
-		Settings.values[k] = Settings.PRESETS[Settings.values.quality][k]
-	Settings.apply_all()
+	Settings.use_preset(int(OS.get_environment("QUALITY")) if OS.has_environment("QUALITY") else 2)
+	Settings.set_language(OS.get_environment("GAMELANG") if OS.has_environment("GAMELANG") else "en")
 	RenderingServer.render_loop_enabled = false
 	if only == "" or only.contains("startup"):
 		get_tree().change_scene_to_file("res://scenes/startup.tscn")
@@ -43,8 +41,10 @@ func _run() -> void:
 		await frames(20)
 		await snap("04_heroes")
 		scene()._close_overlay()
-		var sp := SettingsPanel.new()
-		scene()._root.add_child(sp)
+		if scene()._heroes:
+			scene()._heroes.close()
+		await frames(20)
+		scene()._open_settings()
 		await frames(10)
 		await snap("05_settings")
 	if only == "" or only.contains("arena"):
@@ -70,6 +70,9 @@ func _tour() -> void:
 	var p: Player = scene().player
 	var ct: TouchControls = scene().hud.controls
 	await physics(40)
+	if OS.has_environment("VIEWS"):
+		await _views(p)
+		return
 	await snap("06_arena", 5)
 	var j := ct.joystick_home()
 	touch(0, j, true)
@@ -105,11 +108,25 @@ func _tour() -> void:
 	await snap("09_first_person", 1)
 	touch(3, Vector2.ZERO, false)
 	await tap(ct.button_position("view"))
+	await _views(p)
+	scene().hud.set_paused(true)
+	await frames(5)
+	await snap("21_pause")
+
+
+func _views(p: Player) -> void:
 	for s: Array in [["13_sky_deck", Vector3(52, 6.1, -20), -1.2, -0.05], ["14_interior", Vector3(-10, 2.4, -58), -1.9, 0.0], ["15_range", Vector3(-58, 0.6, 71), 0.0, 0.0], ["16_yard", Vector3(48, 0.2, 66), -0.7, -0.05], ["17_overview", Vector3(-88, 25.2, -84), -2.3, -0.2], ["18_pond", Vector3(68, 6.5, -66), -0.95, -0.12], ["19_hangar", Vector3(-46, 1.4, -5), 1.45, 0.0], ["22_centre", Vector3(-13, 0.4, -24), -0.35, 0.05]]:
 		if OS.has_environment("VIEWS") and not OS.get_environment("VIEWS").contains(String(s[0]).left(2)):
 			continue
 		await at(p, s[1], s[2], s[3])
 		await snap(s[0])
-	scene().hud.set_paused(true)
-	await frames(5)
-	await snap("21_pause")
+	if OS.has_environment("VIEWS"):
+		if OS.get_environment("VIEWS").contains("time"):
+			for i in 4:
+				Settings.set_value("time_of_day", i)
+				await at(p, Vector3(74, 6.0, -62), -0.95, -0.02)
+				await snap("t_pond_%d" % i)
+				await at(p, Vector3(-6, 0.3, 46), -0.12, 0.02)
+				await snap("t_street_%d" % i)
+			Settings.set_value("time_of_day", 1)
+		return

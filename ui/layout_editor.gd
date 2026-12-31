@@ -15,12 +15,13 @@ const TITLES := {"attack": "Attack", "jump": "Jump", "crouch": "Crouch", "rechar
 
 func _ready() -> void:
 	theme = UIKit.theme()
-	color = Color(0.015, 0.04, 0.035, 0.96)
+	color = Color(0.028, 0.034, 0.048, 0.97)
+	layout_direction = Control.LAYOUT_DIRECTION_LTR
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	changes = (Settings.get_value("layout") as Dictionary).duplicate(true)
 	_safe = ControlLayout.safe_rect(self)
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", UIKit.plate(UIKit.PLATE_HI, 0, 8))
+	bar.add_theme_stylebox_override("panel", UIKit.panel(UIKit.GREEN))
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bar.offset_top = 14

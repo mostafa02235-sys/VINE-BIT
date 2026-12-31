@@ -19,11 +19,15 @@ func _start() -> void:
 	player.visual.fire("ability", "Transform", 1.2)
 	player.screen_tint.emit(Color(0.2, 0.01, 0.09), 1.2)
 	player.rig.add_shake(0.8)
+	player.visual.start_aura(Color(1.0, 0.32, 0.66), data.duration)
+	player.rig.ultimate_shot()
+	Effects.instance.ring(player.global_position, Color(1, 0.35, 0.7), 8.0, 0.8)
 	Sfx.play("ult_nova", 0)
 
 
 func _finish() -> void:
 	player.effects.remove("absolute_shield")
+	player.visual.stop_aura()
 	if is_instance_valid(dome):
 		dome.close()
 	dome = null

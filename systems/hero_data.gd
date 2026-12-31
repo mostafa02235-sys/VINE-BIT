@@ -18,6 +18,10 @@ extends Resource
 @export var clips := {}
 @export var emotes: Array = [] ## clip names; a PackedStringArray arrives empty in exported builds
 @export var lobby_clip := "Idle"
+@export var idles: Array = ["IdleFoldArms"] ## variations while standing still in a match
+## Movement personality: lean, sway (hip roll), weight (response), recoil.
+@export var movement := {}
+@export var proportions := {} ## bone -> scale, gives each hero its own build
 @export var lobby_light := 1.0 ## bright costumes need less stage light
 @export var first_person_offset := Vector3(0.07, -1.72, 0.2)
 @export var hit_radius := 0.36

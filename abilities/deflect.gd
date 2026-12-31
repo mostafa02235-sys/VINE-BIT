@@ -36,4 +36,4 @@ func _finish() -> void:
 
 
 func gauge() -> Dictionary:
-	return {"label": "Deflect", "value": time_left / data.duration, "text": "%d returned" % deflected, "color": Color("b46bff")} if active else {}
+	return {"label": "Deflect", "value": time_left / data.duration, "text": Localization.f("%d returned", deflected), "color": Color("b46bff")} if active else {}

@@ -29,6 +29,13 @@ static func _std(tex: String, color: Color, rough := 0.8, metal := 0.0, normal :
 	return m
 
 
+## Breaks up uniform shine with a tiling roughness map.
+static func _rough(m: StandardMaterial3D) -> StandardMaterial3D:
+	m.roughness_texture = load(T + "rough_var.png")
+	m.roughness = minf(m.roughness * 1.45, 1.0)
+	return m
+
+
 static func _glow(c: Color, e := 2.2) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(c.r * 0.35, c.g * 0.35, c.b * 0.35)
@@ -48,10 +55,29 @@ static func _shader(file: String, params := {}) -> ShaderMaterial:
 
 static func _create(n: String) -> Material:
 	match n:
-		"panel": return _std("panel_albedo", Color(0.86, 0.90, 0.93), 0.55, 0.05, "panel_normal")
-		"panel_dark": return _std("panel_albedo", Color(0.17, 0.20, 0.25), 0.5, 0.25, "panel_normal")
-		"concrete": return _std("concrete_albedo", Color(0.86, 0.87, 0.86), 0.9, 0.0, "concrete_normal", 0.6)
-		"metal_dark": return _std("metal_albedo", Color(0.20, 0.22, 0.26), 0.45, 0.6)
+		"panel": return _rough(_std("panel_albedo", Color(0.84, 0.88, 0.91), 0.75, 0.05, "panel_normal"))
+		"panel_dark": return _rough(_std("panel_albedo", Color(0.17, 0.20, 0.25), 0.72, 0.35, "panel_normal"))
+		"tech":
+			var t := _rough(_std("tech_albedo", Color(0.30, 0.34, 0.40), 0.7, 0.55, "tech_normal"))
+			t.emission_enabled = true
+			t.emission = Color(0.12, 1.0, 0.42)
+			t.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			t.emission_texture = load(T + "tech_emission.png")
+			t.emission_energy_multiplier = 1.5
+			return t
+		"wood": return _std("wood_albedo", Color.WHITE, 0.82, 0.0, "wood_normal", 0.9)
+		"solar": return _std("solar", Color.WHITE, 0.18, 0.35)
+		"sign":
+			var s := _std("sign", Color.WHITE, 0.4)
+			s.emission_enabled = true
+			s.emission_texture = load(T + "sign.png")
+			s.emission_energy_multiplier = 0.55
+			return s
+		"holo_a", "holo_b": return _shader("holo", {"ads": load(T + "holo.png"), "wide": 1.0 if n == "holo_b" else 0.0})
+		"needles": return _shader("foliage", {"albedo_tex": load(T + "needles.png"), "noise_tex": load(T + "noise.png"), "tone_a": Color(0.75, 1.0, 0.9), "tone_b": Color(1.1, 1.1, 0.8), "wind": 0.6})
+		"flora": return _shader("flora", {"albedo_tex": load(T + "flora.png")})
+		"concrete": return _rough(_std("concrete_albedo", Color(0.84, 0.85, 0.84), 1.0, 0.0, "concrete_normal", 0.7))
+		"metal_dark": return _rough(_std("metal_albedo", Color(0.24, 0.26, 0.30), 0.62, 0.8, "metal_normal", 0.5))
 		"metal_grate": return _std("panel_albedo", Color(0.34, 0.37, 0.41), 0.5, 0.5, "metal_normal")
 		"accent": return _std("panel_albedo", Color(0.07, 0.50, 0.27), 0.45, 0.1)
 		"crate": return _std("metal_albedo", Color(0.36, 0.42, 0.46), 0.6, 0.2, "metal_normal")
@@ -82,7 +108,7 @@ static func _create(n: String) -> Material:
 			f.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
 			f.emission = Color.BLACK
 			return f
-		"leaves": return _shader("foliage", {"albedo_tex": load(T + "leaves.png")})
+		"leaves": return _shader("foliage", {"albedo_tex": load(T + "leaves.png"), "noise_tex": load(T + "noise.png")})
 		"grass": return _shader("grass", {"albedo_tex": load(T + "grass_blades.png")})
 		"water": return _shader("water", {"noise_tex": load(T + "noise.png")})
 		"fence": return _shader("energy_fence")

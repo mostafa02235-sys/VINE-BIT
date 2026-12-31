@@ -28,6 +28,7 @@ var _flying := false
 var _radius := 0.15
 var _pierce := 0
 var _bounces := 0
+var _wet := false
 var _homing: Node3D
 var _last_target: Node3D
 var _core := Node3D.new()
@@ -207,6 +208,7 @@ func launch(shooter: Node3D, owner_team: int, from: Vector3, dir: Vector3, cfg: 
 	_pierce = cfg.get("pierce", 0)
 	_bounces = cfg.get("bounces", 0)
 	_homing = null
+	_wet = false
 	_last_target = null
 	_life = 5.0
 	_flying = true
@@ -259,6 +261,9 @@ func _physics_process(delta: float) -> void:
 	if _advance(step):
 		return
 	global_position = start + step
+	if not _wet and Effects.instance.in_water(global_position):
+		_wet = true
+		Effects.instance.surface_impact(Vector3(global_position.x, Effects.instance.water.end.y, global_position.z), Vector3.UP, "water", 1.0)
 	if _life <= 0.0 or _left <= 0.0:
 		_notify("on_miss")
 		Effects.instance.burst(global_position, LOOKS[kind].color, 0.5)
@@ -312,6 +317,7 @@ func _hit_world(motion: Vector3) -> void:
 		n = hit.normal
 	var p: Vector3 = hit.position if hit else global_position
 	_impact(p)
+	Effects.instance.surface_impact(p, n, Effects.instance.kind_of(hit.collider if hit else null, p), 1.5 if kind == "heavy_orb" else (1.0 if kind.ends_with("orb") else 0.75))
 	_notify("on_world", [p, n])
 	_finish()
 

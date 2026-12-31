@@ -4,10 +4,8 @@ extends "res://tests/capture.gd"
 func _run() -> void:
 	var only := OS.get_environment("ONLY")
 	GameState.hero_id = "striker"
-	Settings.values.quality = int(OS.get_environment("QUALITY")) if OS.has_environment("QUALITY") else 2
-	for k in ["shadows", "aa", "render_scale"]:
-		Settings.values[k] = Settings.PRESETS[Settings.values.quality][k]
-	Settings.apply_all()
+	Settings.use_preset(int(OS.get_environment("QUALITY")) if OS.has_environment("QUALITY") else 2)
+	Settings.set_language(OS.get_environment("GAMELANG") if OS.has_environment("GAMELANG") else "en")
 	RenderingServer.render_loop_enabled = false
 	if only == "" or only.contains("menu"):
 		await _menu()

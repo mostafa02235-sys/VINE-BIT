@@ -18,12 +18,17 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if OS.has_feature("device_check"):
 		add_child(DeviceProbe.new())
+	add_child(PerfOverlay.new())
 	_shade = ColorRect.new()
 	_shade.color = UIKit.INK
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.modulate.a = 0.0
 	_shade.visible = false
+	_shade.theme = UIKit.theme()
 	add_child(_shade)
+	var art := LoadingArt.new()
+	_shade.add_child(art)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	box.offset_left = 90
