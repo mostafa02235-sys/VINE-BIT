@@ -25,6 +25,7 @@
 - Pushed robots walked against the push and hardly moved.
 - The bow pose relaxed while the string was still held.
 - Buttons in the layout editor showed white squares.
+- Lobby idle animations were missing in the exported APK (found by the Android emulator check).
 
 ## 0.1.0 – Phase 1
 

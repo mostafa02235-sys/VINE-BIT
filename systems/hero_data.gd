@@ -16,7 +16,7 @@ extends Resource
 @export var weapon := "orbs" ## orbs, bow, blaster, blades – picks the weapon rig in HeroVisual
 ## Clip names: aim, attack, recharge, stance (upper body pose kept at all times, optional).
 @export var clips := {}
-@export var emotes: PackedStringArray = []
+@export var emotes: Array = [] ## clip names; a PackedStringArray arrives empty in exported builds
 @export var lobby_clip := "Idle"
 @export var lobby_light := 1.0 ## bright costumes need less stage light
 @export var first_person_offset := Vector3(0.07, -1.72, 0.2)

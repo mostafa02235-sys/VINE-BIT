@@ -90,6 +90,20 @@ jobs:
           { echo "### Hero tests"; grep "^RESULT" heroes.log; } >> "$GITHUB_STEP_SUMMARY" || true
           exit $code
 
+      # Exporting converts resources; this catches data that works in the project but not in the APK
+      - name: Repeat the hero test on exported data
+        run: |
+          set -uo pipefail
+          cp -r . /tmp/export-check && cd /tmp/export-check
+          sed -i 's/^exclude_filter=.*/exclude_filter=""/' export_presets.cfg
+          timeout 600 ~/godot/godot --headless --path . --export-pack Android /tmp/exported.zip > /tmp/pack.log 2>&1
+          mkdir -p /tmp/empty && cd /tmp/empty
+          timeout 900 ~/godot/godot --headless --main-pack /tmp/exported.zip --fixed-fps 60 res://tests/hero_test.tscn > exported.log 2>&1
+          code=$?
+          grep -E "FAIL|RESULT|SCRIPT ERROR" exported.log || true
+          if grep -q "SCRIPT ERROR" exported.log; then echo "::error::Script error with exported data"; exit 1; fi
+          exit $code
+
       # The debug key is generated on GitHub and cached so updates install over older builds.
       # It never enters the repository.
       - name: Restore debug signing key

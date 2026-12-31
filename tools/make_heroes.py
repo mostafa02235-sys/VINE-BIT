@@ -57,7 +57,7 @@ model = ExtResource("model")
 model_scale = {h['scale']}
 weapon = "{h['weapon']}"
 clips = {gd(h['clips'])}
-emotes = PackedStringArray({', '.join(gd(e) for e in h['emotes'])})
+emotes = [{', '.join(gd(e) for e in h['emotes'])}]
 lobby_clip = "{h['lobby']}"
 lobby_light = {dict(striker=1.0,hawk=.62,nova=.4,raven=1.15)[id_]}
 first_person_offset = Vector3({f[0]}, {f[1]}, {f[2]})
