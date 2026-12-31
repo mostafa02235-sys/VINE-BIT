@@ -125,7 +125,10 @@ jobs:
           "$bt/aapt2" dump badging build/VINE-BIT.apk > badging.txt
           grep -E "^package|sdkVersion|targetSdkVersion|native-code|launchable" badging.txt
           grep -q "package: name='com.vinebit.game'" badging.txt
-          grep -q "launchable-activity" badging.txt
+          # Godot declares its launcher entry on an activity-alias, which "badging" does not list
+          "$bt/aapt2" dump xmltree --file AndroidManifest.xml build/VINE-BIT.apk > manifest.txt
+          grep -A40 -E "E: activity(-alias)? " manifest.txt | grep -E "E: activity|LAUNCHER|enabled|targetActivity" || true
+          grep -q "android.intent.category.LAUNCHER" manifest.txt
           unzip -l build/VINE-BIT.apk > files.txt
           grep -q "lib/arm64-v8a/libgodot_android.so" files.txt
           grep -q "layout.json" files.txt
@@ -144,9 +147,55 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      # Same project, compiled for the x86_64 emulator used by the device check below
+      - name: Export emulator build
+        run: |
+          sed -i 's/^architectures\/x86_64=.*/architectures\/x86_64=true/; s/^architectures\/arm\(.*\)=true/architectures\/arm\1=false/' export_presets.cfg
+          timeout 900 ~/godot/godot --headless --path . --export-debug "Android" build/emulator-test.apk > export_x86.log 2>&1
+          test -s build/emulator-test.apk
+
+      - name: Hand over emulator build
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-test-build
+          path: build/emulator-test.apk
+          retention-days: 1
+
       - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: build-logs
           path: "*.log"
+
+  device-check:
+    name: Launch and play on an Android emulator
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true # the emulator has no GPU; its result is informative and never blocks the APK
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: emulator-test-build
+      - name: Enable hardware virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Play the game
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tests/device_check.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: device-check
+          path: device/
