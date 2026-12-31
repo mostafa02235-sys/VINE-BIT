@@ -51,7 +51,17 @@ Open the folder in Godot 4.6.3. The automated playthrough drives the real game w
 godot --headless --path . res://tests/smoke_test.tscn
 ```
 
-Every push to `main` runs that test, exports the APK and verifies its signature and package ID.
+Every push to `main` runs that test, exports the APK, verifies its signature and package ID, then installs a
+test build on an Android emulator, starts it, moves and shoots by touch, and saves the rendered frames.
+
+## Known issues
+
+- Not yet tested on a physical phone. FPS, heat and battery use are unmeasured.
+- In the Android emulator, 3D textures look paler than on desktop. Needs a check on a real phone.
+- Android frame pacing is switched off (`project.godot`): with it on, the game froze in the emulator.
+- Scene assets load on the main thread on purpose (`systems/scene_assets.gd`): threaded loading froze Vulkan.
+- Strafing turns the hips over the forward run; there are no dedicated strafe clips yet.
+- Interiors use sky light only, so they look flat.
 
 ## Signing
 
