@@ -12,6 +12,7 @@ scene() { for i in $(seq 1 "$2"); do log | grep -q "scene ready: $1" && { ok "$1
 trace() { adb root >/dev/null; sleep 3; adb shell debuggerd -b "\$(pidof $P)" > "device/stack_$(date +%s).txt" 2>&1; }
 adb shell wm size 720x1560; adb shell wm density 280
 adb shell settings put secure immersive_mode_confirmations confirmed
+sleep 20 # a late screen-size change restarts the activity and kills the engine while it starts
 adb logcat -G 4M; adb logcat -c
 adb install -r "$APK" || exit 1
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 || exit 1
