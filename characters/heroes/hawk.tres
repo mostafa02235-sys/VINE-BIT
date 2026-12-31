@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://systems/hero_data.gd" id="hd"]
+[ext_resource type="Script" path="res://abilities/ability_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://characters/hawk/hawk.glb" id="model"]
+[ext_resource type="Texture2D" path="res://ui/avatars/hawk.png" id="face"]
+[ext_resource type="Script" path="res://abilities/energy_bow.gd" id="s_energy_bow"]
+[ext_resource type="Texture2D" path="res://ui/icons/bow.svg" id="i_energy_bow"]
+[ext_resource type="Script" path="res://abilities/high_ground.gd" id="s_high_ground"]
+[ext_resource type="Texture2D" path="res://ui/icons/mountain.svg" id="i_high_ground"]
+[ext_resource type="Script" path="res://abilities/grappling_arrow.gd" id="s_grappling_arrow"]
+[ext_resource type="Texture2D" path="res://ui/icons/grapple.svg" id="i_grappling_arrow"]
+[ext_resource type="Script" path="res://abilities/scanner_arrow.gd" id="s_scanner_arrow"]
+[ext_resource type="Texture2D" path="res://ui/icons/scan.svg" id="i_scanner_arrow"]
+[ext_resource type="Script" path="res://abilities/perfect_aim.gd" id="s_perfect_aim"]
+[ext_resource type="Texture2D" path="res://ui/icons/target.svg" id="i_perfect_aim"]
+
+[sub_resource type="Resource" id="energy_bow"]
+script = ExtResource("ad")
+id = "energy_bow"
+display_name = "Energy Bow"
+description = "Hold to draw. 40 to 100 damage, 180 to the head."
+icon = ExtResource("i_energy_bow")
+cooldown = 0.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_energy_bow")
+params = {"min_damage": 40.0, "damage": 100.0, "head_multiplier": 1.8, "draw_time": 0.8, "min_speed": 48.0, "speed": 92.0, "gravity": 7.0, "recover": 0.18}
+
+[sub_resource type="Resource" id="high_ground"]
+script = ExtResource("ad")
+id = "high_ground"
+display_name = "High Ground"
+description = "15% more damage from at least 5 m above the target."
+icon = ExtResource("i_high_ground")
+cooldown = 0.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_high_ground")
+params = {"height": 5.0, "bonus": 0.15}
+
+[sub_resource type="Resource" id="grappling_arrow"]
+script = ExtResource("ad")
+id = "grappling_arrow"
+display_name = "Grappling Arrow"
+description = "Pulls you to the point it hits, up to 35 m away."
+icon = ExtResource("i_grappling_arrow")
+cooldown = 8.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_grappling_arrow")
+params = {"range": 35.0, "pull_speed": 27.0, "miss_cooldown": 1.5}
+
+[sub_resource type="Resource" id="scanner_arrow"]
+script = ExtResource("ad")
+id = "scanner_arrow"
+display_name = "Scanner Arrow"
+description = "Reveals enemies within 25 m for 6 seconds, even through walls."
+icon = ExtResource("i_scanner_arrow")
+cooldown = 14.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_scanner_arrow")
+params = {"radius": 25.0, "reveal_time": 6.0}
+
+[sub_resource type="Resource" id="perfect_aim"]
+script = ExtResource("ad")
+id = "perfect_aim"
+display_name = "Perfect Aim"
+description = "8 seconds of guided aim on visible enemies up to 100 m, with 60% faster draw. Swipe to change target."
+icon = ExtResource("i_perfect_aim")
+cooldown = 0.0
+duration = 8.0
+is_ultimate = true
+behaviour = ExtResource("s_perfect_aim")
+params = {"range": 100.0, "draw_speed": 1.6}
+
+[resource]
+script = ExtResource("hd")
+id = "hawk"
+display_name = "HAWK"
+title = "The Long Whisper"
+description = "A quiet archer who grew up on rooftops. One breath, one arrow."
+role = "Marksman"
+accent = Color(0.2, 1, 0.4, 1)
+portrait = ExtResource("face")
+model = ExtResource("model")
+
+model_scale = 1.0
+weapon = "bow"
+clips = {"aim": "BowIdle", "attack": "BowRelease", "attack_speed": 1.4, "recharge": "", "stance": ""}
+emotes = PackedStringArray("BowDraw", "IdleFoldArms", "IdleYes")
+lobby_clip = "Idle"
+lobby_light = 0.62
+first_person_offset = Vector3(0.02, -1.66, 0.28)
+hit_radius = 0.34
+hit_height = 1.8
+max_health = 380.0
+walk_speed = 6.5
+sprint_speed = 9.5
+crouch_speed = 3.2
+jump_velocity = 8.0
+damage_rating = 9
+mobility_rating = 8
+difficulty = 3
+primary = SubResource("energy_bow")
+abilities = Array[ExtResource("ad")]([SubResource("grappling_arrow"), SubResource("scanner_arrow"), SubResource("perfect_aim")])
+passive = SubResource("high_ground")
+ult_damage_required = 1200.0
+ult_elimination_bonus = 10.0
+ult_passive_per_second = 0.9

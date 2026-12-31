@@ -87,6 +87,8 @@ func _run() -> void:
 	get_window().size = Vector2i(1560, 720) # headless windows start tiny
 	await get_tree().process_frame
 	await get_tree().process_frame
+	GameState.hero_id = "striker"
+	Settings.values.layout = {}
 	GameState.stats = {"eliminations": 0, "moving_eliminations": 0, "hits": 0, "shots": 0, "damage": 0}
 	if OS.has_environment("QUALITY"):
 		Settings.set_value("quality", int(OS.get_environment("QUALITY")))
@@ -126,11 +128,11 @@ func _lobby() -> void:
 	await tap(ui("Back").get_global_rect().get_center())
 	check(not stage.inspecting, "inspection mode closes")
 	await wait(0.4)
-	for n in ["Heroes", "Modes", "Missions", "Inventory"]:
+	for n in ["Modes", "Missions", "Inventory"]:
 		await tap(ui(n).get_global_rect().get_center())
 		await wait(0.3)
 		check(ui("Close") != null, n + " panel opens")
-		if n in ["Heroes", "Missions"]:
+		if n == "Missions":
 			await shot("04_" + n.to_lower())
 		await tap(ui("Close").get_global_rect().get_center())
 		await wait(0.1)
@@ -153,6 +155,7 @@ func _lobby() -> void:
 func _arena() -> void:
 	var ar := scene()
 	var p: Player = ar.player
+	ar.training.clear_enemies() # movement checks need quiet; hero_test covers the robots
 	var ct: TouchControls = ar.hud.controls
 	await physics(40)
 	check(p.is_on_floor(), "player stands on the ground")
@@ -189,7 +192,7 @@ func _arena() -> void:
 		await physics(1)
 	var air := not p.is_on_floor()
 	v = Vector2(p.velocity.x, p.velocity.z).length()
-	check(air and v > 3.0 and absf(p.rig.yaw - yaw) > 0.2 and p.orbs.ammo < 10, "move + aim + jump + attack at the same time")
+	check(air and v > 3.0 and absf(p.rig.yaw - yaw) > 0.2 and p.abilities.primary.ammo < 10, "move + aim + jump + attack at the same time")
 	for i in 5:
 		touch(i, Vector2.ZERO, false)
 	await physics(70)
@@ -218,7 +221,7 @@ func _arena() -> void:
 	p.global_position = Vector3(-4, 0.2, 19)
 	p.reset_physics_interpolation()
 	p.velocity = Vector3.ZERO
-	p.orbs.reset()
+	p.abilities.primary.reset()
 	await physics(12)
 	await _aim(p, t.global_position + Vector3.UP * 1.2)
 	touch(3, ct.button_position("attack"), true)
@@ -245,22 +248,23 @@ func _arena() -> void:
 	check(t.health.is_alive() and t.health.health == TrainingTarget.HEALTH, "target respawns")
 
 	# --- recharge
-	p.orbs.reset()
+	p.abilities.primary.reset()
 	await _aim(p, p.global_position + Vector3(0, 12, -30))
 	touch(3, ct.button_position("attack"), true)
 	guard = 0
-	while not p.orbs.is_recharging() and guard < 400:
+	while not p.abilities.primary.is_recharging() and guard < 400:
 		guard += 1
 		await physics(1)
 	touch(3, Vector2.ZERO, false)
-	check(p.orbs.ammo == 0 and p.orbs.is_recharging(), "empty after 10 shots, recharge starts")
+	check(p.abilities.primary.ammo == 0 and p.abilities.primary.is_recharging(), "empty after 10 shots, recharge starts")
 	var ticks := 0
-	while p.orbs.is_recharging() and ticks < 300:
+	while p.abilities.primary.is_recharging() and ticks < 300:
 		ticks += 1
 		await physics(1)
-	check(absf(ticks / 60.0 - 1.8) < 0.06 and p.orbs.ammo == 10, "recharge takes 1.8 s (measured %.2f)" % (ticks / 60.0))
+	check(absf(ticks / 60.0 - 1.8) < 0.06 and p.abilities.primary.ammo == 10, "recharge takes 1.8 s (measured %.2f)" % (ticks / 60.0))
 
 	# --- stairs, wall camera, building interior
+	ar.training.clear_enemies()
 	await _walk_test(p, Vector3(52, 2.3, -7.6), 0.0, 1.9, 5.5, "climbs the Sky Deck stairs")
 	await shot("13_sky_deck")
 	await _walk_test(p, Vector3(6.4, 2.4, -65.6), -PI / 2, 2.0, 5.8, "climbs the Training Centre stairs")

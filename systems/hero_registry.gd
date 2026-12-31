@@ -1,7 +1,12 @@
 class_name HeroRegistry
 ## Catalogue of heroes and game modes. Menus read from here, so new content needs no UI changes.
 
-const HEROES := {"striker": "res://characters/heroes/striker.tres"}
+const HEROES := {
+	"striker": "res://characters/heroes/striker.tres",
+	"hawk": "res://characters/heroes/hawk.tres",
+	"nova": "res://characters/heroes/nova.tres",
+	"raven": "res://characters/heroes/raven.tres",
+}
 const MODES := [
 	{"id": "training", "name": "Training Ground", "map": "VINE ARENA", "desc": "Free practice against 15 targets.", "scene": "res://scenes/vine_arena.tscn", "available": true},
 	{"id": "battle_royale", "name": "Battle Royale", "map": "Large map", "desc": "Last hero standing.", "scene": "", "available": false},

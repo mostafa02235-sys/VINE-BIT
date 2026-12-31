@@ -7,6 +7,7 @@ extends Resource
 @export_multiline var description := ""
 @export var icon: Texture2D
 @export var cooldown := 0.0
+@export var duration := 0.0
 @export var is_ultimate := false
 @export var locked := false
 @export var behaviour: GDScript

@@ -15,10 +15,12 @@ const ROWS := [
 	["Camera and aim", ""],
 	["Camera sensitivity", "cam_sens", "slider", 0.2, 3.0, 0.05, "%.2f", 1.0],
 	["Aim sensitivity (while firing)", "aim_sens", "slider", 0.2, 3.0, 0.05, "%.2f", 1.0],
+	["Camera shake", "camera_shake", "toggle"],
 	["Field of view", "fov", "slider", 60.0, 100.0, 1.0, "%d°", 1.0],
 	["Controls and sound", ""],
 	["Touch button size", "button_scale", "slider", 0.7, 1.35, 0.05, "%d%%", 100.0],
 	["Touch button opacity", "button_opacity", "slider", 0.2, 1.0, 0.05, "%d%%", 100.0],
+	["Edit button layout", "layout", "layout"],
 	["Vibration", "vibration", "toggle"],
 	["Sound effects volume", "sfx_volume", "slider", 0.0, 1.0, 0.05, "%d%%", 100.0],
 ]
@@ -105,6 +107,13 @@ func _add_row(r: Array) -> void:
 				var on: bool = Settings.get_value(key)
 				b.text = "On" if on else "Off"
 				_mark(b, on)
+		"layout":
+			var b := _seg("Open editor")
+			b.name = "OpenLayoutEditor"
+			b.custom_minimum_size.x = 190
+			b.pressed.connect(func() -> void: get_parent().add_child(LayoutEditor.new()))
+			row.add_child(b)
+			_refreshers[key] = func() -> void: _mark(b, false)
 		"slider":
 			var s := HSlider.new()
 			s.min_value = r[3]

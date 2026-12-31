@@ -15,6 +15,11 @@ var _bits: Label
 var _mode_label: Label
 var _notice_dot: Control
 var _inspect_bar: Control
+var _hero_tag: HBoxContainer
+var _avatar: TextureRect
+var _news_title: Label
+var _news_text: Label
+var _heroes: HeroMenu
 var _overlay: Control
 var _fingers := {}
 var _built := false
@@ -70,7 +75,9 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
-		if _overlay:
+		if _heroes:
+			_heroes.close()
+		elif _overlay:
 			_close_overlay()
 		elif stage.inspecting:
 			_set_inspect(false)
@@ -90,7 +97,8 @@ func _build_profile(p: Control) -> void:
 	av.add_theme_stylebox_override("panel", UIKit.plate(Color(0.32, 0.05, 0.05), 0, 10, UIKit.GREEN, 3))
 	row.add_child(av)
 	var pic := TextureRect.new()
-	pic.texture = load("res://ui/avatars/striker.png")
+	_avatar = pic
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
 	av.add_child(pic)
@@ -181,8 +189,10 @@ func _build_right(p: Control) -> void:
 	var c := VBoxContainer.new()
 	c.add_theme_constant_override("separation", 4)
 	card.add_child(c)
-	c.add_child(UIKit.label("STRIKER HAS ARRIVED", 27, UIKit.WHITE, true))
-	c.add_child(_wrap("Break in his Fire Orbs at VINE ARENA: ten still targets, five on the move."))
+	_news_title = UIKit.label("", 25, UIKit.WHITE, true)
+	c.add_child(_news_title)
+	_news_text = _wrap("")
+	c.add_child(_news_text)
 	var up := UIKit.button("Game updates", "news", false, 23, Vector2(318, 56))
 	up.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	up.pressed.connect(_open_updates)
@@ -218,22 +228,32 @@ func _build_play(p: Control) -> void:
 
 
 func _build_hero_tag(p: Control) -> void:
-	var hero := HeroRegistry.hero(GameState.hero_id)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	p.add_child(v)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	v.add_child(h)
-	h.add_child(UIKit.label(hero.display_name, 50, UIKit.WHITE, true))
-	h.add_child(UIKit.tag(hero.role, UIKit.EMBER))
+	_hero_tag = HBoxContainer.new()
+	_hero_tag.add_theme_constant_override("separation", 12)
+	v.add_child(_hero_tag)
+	_fill_hero_tag()
+	UIKit.pop_in(v, Vector2(0, 40), 0.2)
+
+
+func _fill_hero_tag() -> void:
+	var hero := HeroRegistry.hero(GameState.hero_id)
+	for c in _hero_tag.get_children():
+		_hero_tag.remove_child(c)
+		c.queue_free()
+	_hero_tag.add_child(UIKit.label(hero.display_name, 50, UIKit.WHITE, true))
+	_hero_tag.add_child(UIKit.tag(hero.role, hero.accent.lightened(0.25)))
 	var ins := UIKit.button("Inspect", "inspect", false, 22, Vector2(160, 52))
 	ins.name = "Inspect"
 	ins.pressed.connect(_set_inspect.bind(true))
-	h.add_child(ins)
-	UIKit.pop_in(v, Vector2(0, 40), 0.2)
+	_hero_tag.add_child(ins)
+	_avatar.texture = hero.portrait
+	_news_title.text = "%s: %s" % [hero.display_name, hero.title]
+	_news_text.text = hero.description
 
 
 func _build_inspect_bar() -> void:
@@ -392,42 +412,25 @@ func _coming_soon(title: String, icon_name: String, text: String) -> void:
 
 
 func _open_heroes() -> void:
-	var hero := HeroRegistry.hero("striker")
-	var v := _overlay_box("HEROES", 1080)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	v.add_child(row)
-	var c := _card(row, true)
-	c.get_parent().size_flags_stretch_ratio = 2.6
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	c.add_child(h)
-	h.add_child(UIKit.label(hero.display_name, 38, UIKit.WHITE, true))
-	h.add_child(UIKit.tag(hero.role, UIKit.EMBER))
-	h.add_child(UIKit.tag("Selected"))
-	c.add_child(_wrap(hero.description))
-	c.add_child(UIKit.label("%d HP     %d m/s run     %d m/s sprint" % [hero.max_health, hero.walk_speed, hero.sprint_speed], 22, UIKit.WHITE, false, "bold"))
-	for a: AbilityData in [hero.primary] + Array(hero.abilities):
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 12)
-		c.add_child(r)
-		r.add_child(UIKit.texture(a.icon, 34, UIKit.EMBER if not a.locked else Color(UIKit.WHITE, 0.4)))
-		var tx := VBoxContainer.new()
-		tx.add_theme_constant_override("separation", -2)
-		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.add_child(tx)
-		tx.add_child(UIKit.label(a.display_name, 22, UIKit.WHITE, false, "bold"))
-		tx.add_child(_wrap(a.description, 18))
-		if a.locked:
-			r.add_child(UIKit.tag("Coming soon", UIKit.GOLD))
-	for i in 2:
-		var s := _card(row)
-		(s.get_parent() as Control).custom_minimum_size.x = 170
-		s.alignment = BoxContainer.ALIGNMENT_CENTER
-		s.add_child(UIKit.texture(UIKit.icon("heroes"), 96, Color(1, 1, 1, 0.14)))
-		var cc := CenterContainer.new()
-		cc.add_child(UIKit.tag("Coming soon"))
-		s.add_child(cc)
+	if _heroes:
+		return
+	_heroes = HeroMenu.new()
+	_heroes.stage = stage
+	_heroes.hero_selected.connect(func(id: String) -> void:
+		GameState.select_hero(id)
+		_fill_hero_tag())
+	_heroes.try_hero.connect(func(id: String) -> void:
+		GameState.select_hero(id)
+		_play("training"))
+	_heroes.closed.connect(func() -> void:
+		_heroes = null
+		_ui.visible = true
+		create_tween().tween_property(_ui, "modulate:a", 1.0, 0.2)
+		if stage.visual.hero.id != GameState.hero_id:
+			stage.show_hero(HeroRegistry.hero(GameState.hero_id)))
+	_ui.visible = false
+	_ui.modulate.a = 0.0
+	_root.add_child(_heroes)
 
 
 func _open_modes() -> void:
@@ -494,7 +497,7 @@ func _open_friends() -> void:
 
 func _open_updates() -> void:
 	var v := _overlay_box("GAME UPDATES", 760)
-	for u: Array in [["Version 0.1 – Phase 1", "STRIKER, Fire Orbs, VINE ARENA, third and first person, full settings."], ["Next", "Fire Dash, Ricochet Orb and Shadow Ghost, then a second hero."], ["Later", "Online play, team modes and Battle Royale."]]:
+	for u: Array in [["Version 0.2 – Heroes", "HAWK, NOVA and RAVEN join STRIKER. Every ability and ultimate works. New training stations, robots and a button layout editor."], ["Version 0.1", "STRIKER, VINE ARENA, first and third person."], ["Next", "Online play, team modes and Battle Royale."]]:
 		var c := _card(v)
 		c.add_child(UIKit.label(u[0], 26, UIKit.GREEN, false, "bold"))
 		c.add_child(_wrap(u[1]))

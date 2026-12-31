@@ -28,6 +28,22 @@ I={
 'inspect':f'<circle cx="27" cy="27" r="17" {S}/><path d="M40 40l16 16" {S}/>',
 'home':f'<path d="M6 32L32 9l26 23h-8v23H38V40H26v15H14V32z" {F}/>',
 'fist':f'<path d="M14 26c0-4 6-4 6 0 0-5 8-5 8 0 0-5 8-5 8 0 0-4 8-4 8 1v6l5 2c5 2 5 8 1 12l-8 10H24C16 57 14 50 14 42z" {F}/>',
+'flame':f'<path d="M34 4c4 12 16 18 16 34a18 18 0 0 1-36 0c0-8 5-12 7-18 4 2 6 5 6 9 5-6 8-14 7-25z" {S}/>',
+'mountain':f'<path d="M4 54l20-34 10 16 6-9 20 27z" {F}/><path d="M24 14V4M18 9l6-6 6 6" {S}/>',
+'bow':f'<path d="M14 6c26 4 40 18 44 44" {S}/><path d="M14 6l44 44M8 56l30-30" {S}/><path d="M42 12l10 0 0 10z" {F}/>',
+'grapple':f'<path d="M32 10v34M16 30c0 12 7 18 16 18s16-6 16-18M10 34l6-6 6 6M42 34l6-6 6 6" {S}/><circle cx="32" cy="9" r="5" {F}/>',
+'scan':f'<circle cx="32" cy="32" r="6" {F}/><path d="M20 20a17 17 0 0 0 0 24M44 20a17 17 0 0 1 0 24M12 12a28 28 0 0 0 0 40M52 12a28 28 0 0 1 0 40" {S}/>',
+'blaster':f'<path d="M6 18h46v12H34l-3 8h-9l-4 16H8l5-24H6z" {F}/><path d="M56 24h4" {S}/>',
+'heart':f'<path d="M32 56C10 40 6 28 10 18c4-9 16-10 22 0 6-10 18-9 22 0 4 10 0 22-22 38z" {F}/><path d="M20 32h7l4-8 5 15 4-7h5" fill="none" stroke="#06140b" stroke-width="4" stroke-linejoin="round"/>',
+'push':f'<circle cx="32" cy="32" r="8" {F}/><path d="M32 16V5M32 48v11M16 32H5M48 32h11M21 21l-8-8M43 43l8 8M43 21l8-8M21 43l-8 8" {S}/>',
+'barrier':f'<path d="M12 10h40v44H12zM12 32h40M32 10v44" {S}/>',
+'shield':f'<path d="M32 5l23 9v17c0 14-9 23-23 28C18 54 9 45 9 31V14z" {F}/><path d="M32 16v32M20 30h24" fill="none" stroke="#06140b" stroke-width="5" stroke-linecap="round"/>',
+'blades':f'<path d="M8 8l34 34M56 8L22 42M36 48l12-12M28 48L16 36M44 44l10 10M20 44L10 54" {S}/>',
+'rush':f'<path d="M22 50L56 8l-8 32z" {F}/><path d="M6 24h18M4 36h14M8 48h8" {S}/>',
+'deflect':f'<path d="M32 6L12 56M32 6l20 50" {S}/><path d="M4 30l20 4M60 14L40 30M60 14v11M60 14H49" {S}/>',
+'phantom':f'<path d="M10 54C10 26 26 10 54 8 38 18 30 32 28 54z" {F}/><path d="M38 56c2-16 8-26 18-34" {S}/>',
+'users':f'<path d="M10 22h30l-9-9M54 42H24l9 9" {S}/>',
+'plus':f'<path d="M32 10v44M10 32h44" {S}/>',
 }
 os.makedirs(O,exist_ok=True)
 for k,v in I.items(): open(f'{O}/{k}.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">{v}</svg>')

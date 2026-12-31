@@ -19,5 +19,5 @@ func _ready() -> void:
 		var s := get_tree().current_scene
 		var info := ""
 		if s and "player" in s and s.player:
-			info = "pos %s ammo %d eliminations %d" % [s.player.global_position.snapped(Vector3.ONE * 0.1), s.player.orbs.ammo, s.eliminations]
+			info = "pos %s ammo %d hero %s ultimate %d eliminations %d" % [s.player.global_position.snapped(Vector3.ONE * 0.1), int(s.player.abilities.primary.get("ammo")) if "ammo" in s.player.abilities.primary else -1, s.player.hero.id, int(s.player.ultimate.percent), s.eliminations]
 		print("[vinebit] frame %d scene %s fps %d %s" % [_n, s.name if s else "-", Engine.get_frames_per_second(), info])

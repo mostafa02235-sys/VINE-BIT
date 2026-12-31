@@ -70,6 +70,12 @@ func claim(m: Dictionary) -> bool:
 	return true
 
 
+func select_hero(id: String) -> void:
+	hero_id = id
+	_touch()
+	save_profile()
+
+
 func set_username(n: String) -> void:
 	n = n.strip_edges().left(14)
 	if n != "":

@@ -116,6 +116,27 @@ static func instance(model: String) -> MeshInstance3D:
 	return i
 
 
+## Emissive material in any colour (energy weapons, projectiles).
+static func glow(c: Color, energy := 2.0) -> StandardMaterial3D:
+	var key := "glow:%s:%s" % [c, energy]
+	if not _cache.has(key):
+		_cache[key] = _glow(c, energy)
+	return _cache[key]
+
+
+## Unshaded, vertex-coloured, transparent – tails, blade waves, ribbons.
+static func vertex_glow() -> StandardMaterial3D:
+	if not _cache.has("vertex_glow"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.vertex_color_use_as_albedo = true
+		m.disable_fog = true
+		_cache["vertex_glow"] = m
+	return _cache["vertex_glow"]
+
+
 ## Additive billboard material for particles and flashes.
 static func fx(tex: String, color := Color.WHITE, particles := true, additive := true) -> StandardMaterial3D:
 	var key := "fx:%s:%s:%s:%s" % [tex, color, particles, additive]

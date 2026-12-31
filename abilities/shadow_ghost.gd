@@ -1,8 +1,28 @@
 class_name ShadowGhost
 extends Ability
-## Ultimate — SHADOW GHOST. Become a fast, untouchable shadow for a few seconds.
-## Locked in Phase 1: the slot, data, cooldown and input path exist; `_activate` is written in Phase 2.
+## STRIKER ultimate: ten seconds as a shadow. Faster, tougher, endless 55-damage orbs.
 
 
 func _activate() -> bool:
-	return false
+	return true
+
+
+func _start() -> void:
+	player.effects.add("shadow_ghost", data.display_name, data.duration, {"speed": param("speed", 1.6), "damage_taken": param("damage_taken", 0.5)}, Color("ff2b2b"))
+	player.visual.set_shadow_form(true)
+	player.visual.fire("full", "PowerUp", 1.3)
+	player.screen_tint.emit(Color(0.16, 0.0, 0.005), data.duration)
+	player.rig.add_shake(1.0)
+	Sfx.play("ult_striker", 2)
+	Effects.instance.burst(player.center(), Color(0.7, 0.02, 0.05), 3.0)
+	Effects.instance.ring(player.global_position, Color(1, 0.08, 0.08), 6.0, 0.6)
+	(player.abilities.primary as MagazineWeapon)._fill()
+
+
+func _finish() -> void:
+	player.effects.remove("shadow_ghost")
+	player.visual.set_shadow_form(false)
+	player.screen_tint.emit(Color.BLACK, 0.0)
+	if player.health.is_alive():
+		Sfx.play("ult_end", -4)
+		Effects.instance.burst(player.center(), Color(0.5, 0.05, 0.08), 1.6)

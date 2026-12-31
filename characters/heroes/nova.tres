@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://systems/hero_data.gd" id="hd"]
+[ext_resource type="Script" path="res://abilities/ability_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://characters/nova/nova.glb" id="model"]
+[ext_resource type="Texture2D" path="res://ui/avatars/nova.png" id="face"]
+[ext_resource type="Script" path="res://abilities/pink_blaster.gd" id="s_pink_blaster"]
+[ext_resource type="Texture2D" path="res://ui/icons/blaster.svg" id="i_pink_blaster"]
+[ext_resource type="Script" path="res://abilities/energy_recovery.gd" id="s_energy_recovery"]
+[ext_resource type="Texture2D" path="res://ui/icons/heart.svg" id="i_energy_recovery"]
+[ext_resource type="Script" path="res://abilities/energy_push.gd" id="s_energy_push"]
+[ext_resource type="Texture2D" path="res://ui/icons/push.svg" id="i_energy_push"]
+[ext_resource type="Script" path="res://abilities/pink_barrier.gd" id="s_pink_barrier"]
+[ext_resource type="Texture2D" path="res://ui/icons/barrier.svg" id="i_pink_barrier"]
+[ext_resource type="Script" path="res://abilities/absolute_shield.gd" id="s_absolute_shield"]
+[ext_resource type="Texture2D" path="res://ui/icons/shield.svg" id="i_absolute_shield"]
+
+[sub_resource type="Resource" id="pink_blaster"]
+script = ExtResource("ad")
+id = "pink_blaster"
+display_name = "Pink Blaster"
+description = "30 damage, 10 shots, 5 per second, 1.5 s reload."
+icon = ExtResource("i_pink_blaster")
+cooldown = 0.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_pink_blaster")
+params = {"ammo": 10, "damage": 30.0, "shots_per_second": 5.0, "recharge_time": 1.5, "speed": 75.0}
+
+[sub_resource type="Resource" id="energy_recovery"]
+script = ExtResource("ad")
+id = "energy_recovery"
+display_name = "Energy Recovery"
+description = "15 HP per second after 5 seconds without damage."
+icon = ExtResource("i_energy_recovery")
+cooldown = 0.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_energy_recovery")
+params = {"delay": 5.0, "per_second": 15.0}
+
+[sub_resource type="Resource" id="energy_push"]
+script = ExtResource("ad")
+id = "energy_push"
+display_name = "Energy Push"
+description = "A wave that deals 70 damage and throws enemies back within 8 m."
+icon = ExtResource("i_energy_push")
+cooldown = 9.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_energy_push")
+params = {"radius": 8.0, "damage": 70.0, "force": 14.0}
+
+[sub_resource type="Resource" id="pink_barrier"]
+script = ExtResource("ad")
+id = "pink_barrier"
+display_name = "Pink Barrier"
+description = "A 400 HP wall for 6 seconds. Stops enemy projectiles."
+icon = ExtResource("i_pink_barrier")
+cooldown = 13.0
+duration = 6.0
+is_ultimate = false
+behaviour = ExtResource("s_pink_barrier")
+params = {"health": 400.0}
+
+[sub_resource type="Resource" id="absolute_shield"]
+script = ExtResource("ad")
+id = "absolute_shield"
+display_name = "Absolute Shield"
+description = "A 7 m dome with 1500 HP for 12 seconds. You can shoot out of it."
+icon = ExtResource("i_absolute_shield")
+cooldown = 0.0
+duration = 12.0
+is_ultimate = true
+behaviour = ExtResource("s_absolute_shield")
+params = {"radius": 7.0, "health": 1500.0}
+
+[resource]
+script = ExtResource("hd")
+id = "nova"
+display_name = "NOVA"
+title = "The Bright Wall"
+description = "Ex rescue pilot in home-built armor. She holds the line and enjoys it."
+role = "Defensive Damage"
+accent = Color(1, 0.32, 0.64, 1)
+portrait = ExtResource("face")
+model = ExtResource("model")
+
+model_scale = 1.0
+weapon = "blaster"
+clips = {"aim": "PistolIdle", "attack": "PistolShoot", "attack_speed": 2.6, "recharge": "PistolReload", "stance": ""}
+emotes = PackedStringArray("Dance", "IdleYes", "Transform", "IdleFoldArms")
+lobby_clip = "Idle"
+lobby_light = 0.4
+first_person_offset = Vector3(0.06, -1.6, 0.16)
+hit_radius = 0.38
+hit_height = 1.8
+max_health = 750.0
+walk_speed = 5.5
+sprint_speed = 8.0
+crouch_speed = 2.8
+jump_velocity = 7.4
+damage_rating = 6
+mobility_rating = 5
+difficulty = 2
+primary = SubResource("pink_blaster")
+abilities = Array[ExtResource("ad")]([SubResource("energy_push"), SubResource("pink_barrier"), SubResource("absolute_shield")])
+passive = SubResource("energy_recovery")
+ult_damage_required = 1500.0
+ult_elimination_bonus = 8.0
+ult_passive_per_second = 0.8

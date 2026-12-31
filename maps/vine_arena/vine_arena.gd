@@ -9,6 +9,7 @@ const EDGE := 141.0
 var layout: Dictionary
 var player: Player
 var hud: GameHud
+var training: TrainingGround
 var eliminations := 0
 var _heights := PackedFloat32Array()
 var _n := 0
@@ -51,6 +52,10 @@ func _ready() -> void:
 	add_child(Effects.new())
 	_spawn_targets()
 	_spawn_player()
+	await _step(0.97)
+	training = TrainingGround.new()
+	training.setup(self, player, hud)
+	add_child(training)
 	_apply_quality()
 	Settings.changed.connect(func(k: String) -> void:
 		if k in ["quality", "shadows"]:
@@ -382,9 +387,19 @@ func _on_target_eliminated(t: TrainingTarget) -> void:
 	GameState.add_stat("eliminations")
 	if t.moving:
 		GameState.add_stat("moving_eliminations")
-	GameState.add_xp(15 if t.moving else 10)
+	_reward(15 if t.moving else 10, t.display_name if t.display_name != "Target" else ("Moving target" if t.moving else "Target"))
+
+
+func on_enemy_eliminated(e: TrainingEnemy) -> void:
+	eliminations += 1
+	GameState.add_stat("eliminations")
+	_reward(25, e.display_name)
+
+
+func _reward(xp: int, victim: String) -> void:
+	GameState.add_xp(xp)
 	GameState.bits += 2
-	hud.on_elimination(eliminations, t.moving)
+	hud.on_elimination(eliminations, victim, xp)
 
 
 func _spawn_player() -> void:

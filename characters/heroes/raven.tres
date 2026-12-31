@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://systems/hero_data.gd" id="hd"]
+[ext_resource type="Script" path="res://abilities/ability_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://characters/raven/raven.glb" id="model"]
+[ext_resource type="Texture2D" path="res://ui/avatars/raven.png" id="face"]
+[ext_resource type="Script" path="res://abilities/dual_blades.gd" id="s_dual_blades"]
+[ext_resource type="Texture2D" path="res://ui/icons/blades.svg" id="i_dual_blades"]
+[ext_resource type="Script" path="res://abilities/warrior_instinct.gd" id="s_warrior_instinct"]
+[ext_resource type="Texture2D" path="res://ui/icons/heart.svg" id="i_warrior_instinct"]
+[ext_resource type="Script" path="res://abilities/blade_rush.gd" id="s_blade_rush"]
+[ext_resource type="Texture2D" path="res://ui/icons/rush.svg" id="i_blade_rush"]
+[ext_resource type="Script" path="res://abilities/deflect.gd" id="s_deflect"]
+[ext_resource type="Texture2D" path="res://ui/icons/deflect.svg" id="i_deflect"]
+[ext_resource type="Script" path="res://abilities/phantom_blades.gd" id="s_phantom_blades"]
+[ext_resource type="Texture2D" path="res://ui/icons/phantom.svg" id="i_phantom_blades"]
+
+[sub_resource type="Resource" id="dual_blades"]
+script = ExtResource("ad")
+id = "dual_blades"
+display_name = "Dual Blades"
+description = "Three-hit combo: 55, 65, 100 damage. 3.5 m reach."
+icon = ExtResource("i_dual_blades")
+cooldown = 0.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_dual_blades")
+params = {"damages": [55.0, 65.0, 100.0], "range": 3.5, "arc": 130.0, "combo_reset": 1.1}
+
+[sub_resource type="Resource" id="warrior_instinct"]
+script = ExtResource("ad")
+id = "warrior_instinct"
+display_name = "Warrior Instinct"
+description = "20% damage resistance below 30% health."
+icon = ExtResource("i_warrior_instinct")
+cooldown = 0.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_warrior_instinct")
+params = {"threshold": 0.3, "resistance": 0.2}
+
+[sub_resource type="Resource" id="blade_rush"]
+script = ExtResource("ad")
+id = "blade_rush"
+display_name = "Blade Rush"
+description = "Dash to an enemy up to 15 m away for 100 damage."
+icon = ExtResource("i_blade_rush")
+cooldown = 8.0
+duration = 0.9
+is_ultimate = false
+behaviour = ExtResource("s_blade_rush")
+params = {"range": 15.0, "damage": 100.0, "speed": 34.0, "cone": 28.0}
+
+[sub_resource type="Resource" id="deflect"]
+script = ExtResource("ad")
+id = "deflect"
+display_name = "Deflect"
+description = "Cross your swords for 2.5 seconds. Projectiles fly back at 70% damage."
+icon = ExtResource("i_deflect")
+cooldown = 12.0
+duration = 2.5
+is_ultimate = false
+behaviour = ExtResource("s_deflect")
+params = {"reflect": 0.7}
+
+[sub_resource type="Resource" id="phantom_blades"]
+script = ExtResource("ad")
+id = "phantom_blades"
+display_name = "Phantom Blades"
+description = "12 seconds of energy swords. Every swing sends a piercing 95-damage blade up to 60 m."
+icon = ExtResource("i_phantom_blades")
+cooldown = 0.0
+duration = 12.0
+is_ultimate = true
+behaviour = ExtResource("s_phantom_blades")
+params = {"attack_speed": 1.35, "speed": 1.25, "wave_damage": 95.0, "wave_range": 60.0, "wave_targets": 3}
+
+[resource]
+script = ExtResource("hd")
+id = "raven"
+display_name = "RAVEN"
+title = "The Second Edge"
+description = "A masked duelist who has never lost twice to the same enemy."
+role = "Melee Tank"
+accent = Color(0.62, 0.24, 1, 1)
+portrait = ExtResource("face")
+model = ExtResource("model")
+
+model_scale = 1.07
+weapon = "blades"
+clips = {"aim": "BladeIdle", "attack": "Slash1", "attack_speed": 1.8, "recharge": "", "stance": "BladeIdle"}
+emotes = PackedStringArray("Slash3", "Slash1", "Deflect", "Transform")
+lobby_clip = "BladeIdle"
+lobby_light = 1.15
+first_person_offset = Vector3(0, -1.5, -0.08)
+hit_radius = 0.42
+hit_height = 1.92
+max_health = 850.0
+walk_speed = 5.8
+sprint_speed = 8.5
+crouch_speed = 2.9
+jump_velocity = 7.4
+damage_rating = 8
+mobility_rating = 6
+difficulty = 2
+primary = SubResource("dual_blades")
+abilities = Array[ExtResource("ad")]([SubResource("blade_rush"), SubResource("deflect"), SubResource("phantom_blades")])
+passive = SubResource("warrior_instinct")
+ult_damage_required = 1600.0
+ult_elimination_bonus = 10.0
+ult_passive_per_second = 0.8

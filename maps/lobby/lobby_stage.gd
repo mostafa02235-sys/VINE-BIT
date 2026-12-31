@@ -2,8 +2,6 @@ class_name LobbyStage
 extends Node3D
 ## The 3D half of the lobby: hero on the platform, animated city, traffic, lights and camera.
 
-const IDLES := ["PunchCross", "IdleYes", "IdleFoldArms", "Hook"]
-
 var hero_root := Node3D.new()
 var visual: HeroVisual
 var camera := Camera3D.new()
@@ -15,6 +13,9 @@ var _spin := 0.0
 var _spin_vel := 0.0
 var _idle_in := 7.0
 var _last_idle := -1
+var _lights: Array[SpotLight3D] = []
+var framing := 0.0 ## camera shift for the hero menu, -1..1
+var _framing_now := 0.0
 var _cars: Array = []
 var _rings: Array[Node3D] = []
 var _t := 0.0
@@ -28,9 +29,7 @@ func _ready() -> void:
 	_build_environment()
 	add_child(MaterialLibrary.instance("lobby_platform"))
 	add_child(hero_root)
-	visual = HeroVisual.new()
-	hero_root.add_child(visual)
-	visual.setup(HeroRegistry.hero(GameState.hero_id))
+	show_hero(HeroRegistry.hero(GameState.hero_id), false)
 	hero_root.rotation.y = 0.28
 	_build_city()
 	_build_motes()
@@ -69,7 +68,7 @@ func _build_environment() -> void:
 	add_child(we)
 	_key = _spot(Vector3(2.6, 4.6, 4.2), Color(1.0, 0.95, 0.88), 24.0, true)
 	_spot(Vector3(-3.6, 3.0, -3.0), Color(0.22, 1.0, 0.50), 24.0)
-	_spot(Vector3(3.8, 2.4, -2.8), Color(1.0, 0.25, 0.12), 20.0)
+	_lights = [_spot(Vector3(3.8, 2.4, -2.8), Color(1.0, 0.25, 0.12), 20.0)]
 	_spot(Vector3(-3.2, 1.6, 3.6), Color(0.55, 0.85, 1.0), 7.0)
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-32, 28, 0)
@@ -179,6 +178,40 @@ func _build_motes() -> void:
 	add_child(p)
 
 
+## Replaces the hero on the platform at once; the rim light takes the hero's colour.
+func show_hero(data: HeroData, animated := true) -> void:
+	if visual:
+		visual.queue_free()
+		hero_root.remove_child(visual)
+	visual = HeroVisual.new()
+	hero_root.add_child(visual)
+	visual.setup(data)
+	if data.lobby_clip != "Idle":
+		visual.hold_pose(data.lobby_clip)
+	for l in _lights:
+		l.light_color = data.accent
+		l.light_energy = 20.0 * data.lobby_light
+	_key.light_energy = 24.0 * data.lobby_light
+	_idle_in = randf_range(6.0, 9.0)
+	_last_idle = -1
+	if animated:
+		zoom = 0.0
+		hero_root.rotation.y = 0.28 - 1.5
+		_spin_vel = 0.0
+		create_tween().tween_property(hero_root, "rotation:y", 0.28, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		visual.scale = Vector3.ONE * 0.86
+		create_tween().tween_property(visual, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		play_unique_idle(0)
+		_flash_ring(data.accent)
+
+
+func _flash_ring(color: Color) -> void:
+	var r := EnergyRing.new(false)
+	add_child(r)
+	r.play(Vector3.ZERO, color, 3.2, 0.5)
+	get_tree().create_timer(0.7).timeout.connect(r.queue_free)
+
+
 func rotate_hero(pixels: float) -> void:
 	hero_root.rotation.y += pixels * 0.0075
 	_spin_vel = pixels * 0.0075 * 60.0
@@ -189,11 +222,12 @@ func change_zoom(amount: float) -> void:
 
 
 func play_unique_idle(forced := -1) -> void:
-	var i := forced if forced >= 0 else randi() % IDLES.size()
+	var list := visual.hero.emotes
+	var i := forced if forced >= 0 else randi() % list.size()
 	if i == _last_idle and forced < 0:
-		i = (i + 1) % IDLES.size()
+		i = (i + 1) % list.size()
 	_last_idle = i
-	visual.fire("emote", IDLES[i])
+	visual.fire("emote", list[i], 1.0)
 
 
 func _process(delta: float) -> void:
@@ -224,9 +258,11 @@ func _process(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	var k := 1.0 - exp(-7.0 * delta) if delta > 0.0 else 1.0
 	_zoom_now = lerpf(_zoom_now, zoom, k)
+	_framing_now = lerpf(_framing_now, framing, k)
 	_inspect_now = lerpf(_inspect_now, 1.0 if inspecting else 0.0, k)
 	var dist := lerpf(lerpf(4.7, 3.9, _inspect_now), 1.35, _zoom_now)
 	var y := lerpf(0.98, 1.60, _zoom_now)
 	var sway := Vector3(sin(_t * 0.23) * 0.09, sin(_t * 0.31) * 0.035, 0) * (1.0 - _inspect_now)
 	camera.position = Vector3(0, y + lerpf(0.10, 0.0, _zoom_now), dist) + sway
 	camera.look_at(Vector3(0, y, 0))
+	camera.h_offset = _framing_now * lerpf(1.05, 0.36, _zoom_now)

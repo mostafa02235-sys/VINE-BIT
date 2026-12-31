@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Sfx". Pooled one-shot players on the SFX bus.
 
 const DIR := "res://audio/sfx/"
-const NAMES := ["fire_orb", "impact", "hit_marker", "eliminate", "recharge", "recharged", "empty", "jump", "land", "step_0", "step_1", "step_2", "step_3", "ui_tap", "ui_play", "hurt", "dash"]
+const NAMES := ["barrier", "blade_hit", "blade_wave", "blaster", "bow_draw", "bow_ready", "bow_release", "dash", "deflect_hit", "deflect_up", "eliminate", "empty", "enemy_charge", "enemy_shot", "fire_orb", "grapple", "grapple_pull", "heal", "hit_marker", "hurt", "impact", "impact_light", "jump", "land", "lock", "push", "recharge", "recharged", "ricochet", "scan", "shield_break", "shield_hit", "slash_1", "slash_2", "slash_3", "step_0", "step_1", "step_2", "step_3", "ui_play", "ui_tap", "ult_end", "ult_hawk", "ult_nova", "ult_raven", "ult_ready", "ult_striker"]
 
 var _streams := {}
 var _flat: Array[AudioStreamPlayer] = []
@@ -21,7 +21,7 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_flat.append(p)
-	for i in 10:
+	for i in 14:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "SFX"
 		p.unit_size = 14.0

@@ -7,6 +7,9 @@ extends RefCounted
 const LISTS := {
 	"res://scenes/lobby.tscn": [
 		"res://characters/heroes/striker.tres",
+		"res://characters/heroes/hawk.tres",
+		"res://characters/heroes/nova.tres",
+		"res://characters/heroes/raven.tres",
 		"res://environments/models/lobby_platform.glb",
 		"res://environments/models/city_tower_0.glb",
 		"res://environments/models/city_tower_1.glb",
@@ -30,10 +33,13 @@ const LISTS := {
 		"res://textures/env/facade_emission.png",
 		"res://environments/shaders/night_sky.gdshader",
 		"res://environments/shaders/orb.gdshader",
-		"res://ui/avatars/striker.png",
+		"res://environments/shaders/cloth.gdshader",
 	],
 	"res://scenes/vine_arena.tscn": [
 		"res://characters/heroes/striker.tres",
+		"res://characters/heroes/hawk.tres",
+		"res://characters/heroes/nova.tres",
+		"res://characters/heroes/raven.tres",
 		"res://environments/models/training_centre.glb",
 		"res://environments/models/hangar.glb",
 		"res://environments/models/sky_deck.glb",
@@ -56,6 +62,9 @@ const LISTS := {
 		"res://environments/models/rock_b.glb",
 		"res://environments/models/rock_c.glb",
 		"res://environments/models/target_bot.glb",
+		"res://environments/models/station_pad.glb",
+		"res://environments/models/grapple_tower_a.glb",
+		"res://environments/models/grapple_tower_b.glb",
 		"res://textures/env/panel_albedo.png",
 		"res://textures/env/panel_normal.png",
 		"res://textures/env/concrete_albedo.png",
@@ -84,6 +93,11 @@ const LISTS := {
 		"res://environments/shaders/orb.gdshader",
 		"res://environments/shaders/day_sky.gdshader",
 		"res://environments/shaders/health_bar.gdshader",
+		"res://environments/shaders/energy_wall.gdshader",
+		"res://environments/shaders/shield_dome.gdshader",
+		"res://environments/shaders/shadow_form.gdshader",
+		"res://environments/shaders/reveal.gdshader",
+		"res://environments/shaders/cloth.gdshader",
 	],
 }
 

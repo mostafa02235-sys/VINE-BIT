@@ -33,7 +33,7 @@ func setup(p: Player) -> void:
 	camera.make_current()
 	arms = FirstPersonArms.new()
 	camera.add_child(arms)
-	arms.setup(p.hero)
+	refit()
 	_shape.radius = 0.2
 	_query.shape = _shape
 	_query.collision_mask = MASK
@@ -43,6 +43,23 @@ func setup(p: Player) -> void:
 			_apply_fov())
 
 
+## Rebuilds the hero-specific part (view model) after a hero switch.
+func refit() -> void:
+	arms.setup(_player.hero, _player.visual)
+	arms.show_view(first_person)
+	_player.visual.set_shadow_only(first_person)
+	_eye = _player.eye_height()
+
+
+## Turns the view towards a world point by `weight` (0..1). Used by PERFECT AIM only.
+func guide_to(point: Vector3, weight: float) -> void:
+	var d := point - camera.global_position
+	if d.length() < 0.5:
+		return
+	yaw = lerp_angle(yaw, atan2(-d.x, -d.z), weight)
+	pitch = clampf(lerpf(pitch, asin(clampf(d.normalized().y, -1, 1)), weight), PITCH_MIN, PITCH_MAX)
+
+
 ## The setting is horizontal-feeling FOV at 16:9; first person gets slightly more.
 func _apply_fov() -> void:
 	camera.fov = Settings.get_value("fov") * (0.92 if not first_person else 1.0)
@@ -50,14 +67,15 @@ func _apply_fov() -> void:
 
 func set_first_person(on: bool) -> void:
 	first_person = on
-	arms.visible = on
+	arms.show_view(on)
 	_player.visual.set_shadow_only(on)
 	_apply_fov()
 	view_changed.emit(on)
 
 
 func add_shake(amount: float) -> void:
-	_shake = minf(_shake + amount, 1.0)
+	if Settings.get_value("camera_shake"):
+		_shake = minf(_shake + amount, 1.0)
 
 
 func look_basis() -> Basis:

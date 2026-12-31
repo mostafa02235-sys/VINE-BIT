@@ -1,73 +1,112 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
 
-[ext_resource type="Script" path="res://systems/hero_data.gd" id="1"]
-[ext_resource type="Script" path="res://abilities/ability_data.gd" id="2"]
-[ext_resource type="PackedScene" path="res://characters/striker/striker.glb" id="3"]
-[ext_resource type="Script" path="res://abilities/fire_orbs.gd" id="4"]
-[ext_resource type="Script" path="res://abilities/fire_dash.gd" id="5"]
-[ext_resource type="Script" path="res://abilities/ricochet_orb.gd" id="6"]
-[ext_resource type="Script" path="res://abilities/shadow_ghost.gd" id="7"]
-[ext_resource type="Texture2D" path="res://ui/icons/attack.svg" id="8"]
-[ext_resource type="Texture2D" path="res://ui/icons/dash.svg" id="9"]
-[ext_resource type="Texture2D" path="res://ui/icons/ricochet.svg" id="10"]
-[ext_resource type="Texture2D" path="res://ui/icons/ghost.svg" id="11"]
+[ext_resource type="Script" path="res://systems/hero_data.gd" id="hd"]
+[ext_resource type="Script" path="res://abilities/ability_data.gd" id="ad"]
+[ext_resource type="PackedScene" path="res://characters/striker/striker.glb" id="model"]
+[ext_resource type="Texture2D" path="res://ui/avatars/striker.png" id="face"]
+[ext_resource type="PackedScene" path="res://animations/shared_male.glb" id="extra"]
+[ext_resource type="Script" path="res://abilities/fire_orbs.gd" id="s_fire_orbs"]
+[ext_resource type="Texture2D" path="res://ui/icons/attack.svg" id="i_fire_orbs"]
+[ext_resource type="Script" path="res://abilities/overheat.gd" id="s_overheat"]
+[ext_resource type="Texture2D" path="res://ui/icons/flame.svg" id="i_overheat"]
+[ext_resource type="Script" path="res://abilities/fire_dash.gd" id="s_fire_dash"]
+[ext_resource type="Texture2D" path="res://ui/icons/dash.svg" id="i_fire_dash"]
+[ext_resource type="Script" path="res://abilities/ricochet_orb.gd" id="s_ricochet_orb"]
+[ext_resource type="Texture2D" path="res://ui/icons/ricochet.svg" id="i_ricochet_orb"]
+[ext_resource type="Script" path="res://abilities/shadow_ghost.gd" id="s_shadow_ghost"]
+[ext_resource type="Texture2D" path="res://ui/icons/ghost.svg" id="i_shadow_ghost"]
 
-[sub_resource type="Resource" id="orbs"]
-script = ExtResource("2")
+[sub_resource type="Resource" id="fire_orbs"]
+script = ExtResource("ad")
 id = "fire_orbs"
-display_name = "Fire Orbs"
-description = "Launch blazing billiard orbs. 35 damage per hit, 10 shots, 1.8 s recharge."
-icon = ExtResource("8")
-behaviour = ExtResource("4")
-params = {"ammo": 10, "damage": 35.0, "fire_interval": 0.28, "recharge_time": 1.8, "speed": 58.0}
+display_name = "Fireball"
+description = "Red billiard orbs. 35 damage, 10 shots, 4 per second."
+icon = ExtResource("i_fire_orbs")
+cooldown = 0.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_fire_orbs")
+params = {"ammo": 10, "damage": 35.0, "ghost_damage": 55.0, "shots_per_second": 4.0, "recharge_time": 1.8, "speed": 58.0}
 
-[sub_resource type="Resource" id="dash"]
-script = ExtResource("2")
+[sub_resource type="Resource" id="overheat"]
+script = ExtResource("ad")
+id = "overheat"
+display_name = "Overheat"
+description = "Each hit adds 2% attack speed, up to 20%. Lost after 4 seconds without a hit."
+icon = ExtResource("i_overheat")
+cooldown = 0.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_overheat")
+params = {"per_hit": 0.02, "max_stacks": 10, "reset_time": 4.0}
+
+[sub_resource type="Resource" id="fire_dash"]
+script = ExtResource("ad")
 id = "fire_dash"
 display_name = "Fire Dash"
-description = "Burst forward and leave a burning trail."
-icon = ExtResource("9")
-cooldown = 8.0
-locked = true
-behaviour = ExtResource("5")
-params = {"distance": 9.0}
+description = "Dash 12 m. 60 damage to every enemy crossed."
+icon = ExtResource("i_fire_dash")
+cooldown = 7.0
+duration = 0.24
+is_ultimate = false
+behaviour = ExtResource("s_fire_dash")
+params = {"distance": 12.0, "damage": 60.0, "width": 1.5}
 
-[sub_resource type="Resource" id="rico"]
-script = ExtResource("2")
+[sub_resource type="Resource" id="ricochet_orb"]
+script = ExtResource("ad")
 id = "ricochet_orb"
-display_name = "Ricochet Orb"
-description = "A heavy orb that banks off walls like a perfect shot."
-icon = ExtResource("10")
-cooldown = 12.0
-locked = true
-behaviour = ExtResource("6")
-params = {"bounces": 4, "damage": 70.0}
+display_name = "Ricochet"
+description = "A heavy orb that bounces between enemies. 65 damage, up to 4 hits."
+icon = ExtResource("i_ricochet_orb")
+cooldown = 10.0
+duration = 0.0
+is_ultimate = false
+behaviour = ExtResource("s_ricochet_orb")
+params = {"damage": 65.0, "max_hits": 4, "bounce_range": 14.0, "speed": 34.0}
 
-[sub_resource type="Resource" id="ghost"]
-script = ExtResource("2")
+[sub_resource type="Resource" id="shadow_ghost"]
+script = ExtResource("ad")
 id = "shadow_ghost"
 display_name = "Shadow Ghost"
-description = "Slip into shadow: faster, silent and untouchable for a moment."
-icon = ExtResource("11")
-cooldown = 60.0
+description = "10 seconds as a shadow: 60% faster, half damage taken, endless 55-damage orbs."
+icon = ExtResource("i_shadow_ghost")
+cooldown = 0.0
+duration = 10.0
 is_ultimate = true
-locked = true
-behaviour = ExtResource("7")
-params = {"duration": 5.0}
+behaviour = ExtResource("s_shadow_ghost")
+params = {"speed": 1.6, "damage_taken": 0.5}
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("hd")
 id = "striker"
 display_name = "STRIKER"
 title = "The Ember Break"
 description = "A street-pool prodigy whose orbs burn hotter with every shot. Red spheres, fire and shadow."
 role = "Damage"
 accent = Color(1, 0.2, 0.14, 1)
-model = ExtResource("3")
+portrait = ExtResource("face")
+model = ExtResource("model")
+extra_animations = ExtResource("extra")
+model_scale = 1.0
+weapon = "orbs"
+clips = {"aim": "AimIdle", "attack": "Attack", "attack_speed": 1.7, "recharge": "Recharge", "stance": ""}
+emotes = PackedStringArray("PunchCross", "IdleYes", "Hook", "PowerUp")
+lobby_clip = "Idle"
+lobby_light = 1.0
+first_person_offset = Vector3(0.07, -1.72, 0.2)
+hit_radius = 0.36
+hit_height = 1.8
 max_health = 450.0
 walk_speed = 6.0
 sprint_speed = 9.0
 crouch_speed = 3.0
 jump_velocity = 7.6
-primary = SubResource("orbs")
-abilities = Array[ExtResource("2")]([SubResource("dash"), SubResource("rico"), SubResource("ghost")])
+damage_rating = 7
+mobility_rating = 7
+difficulty = 1
+primary = SubResource("fire_orbs")
+abilities = Array[ExtResource("ad")]([SubResource("fire_dash"), SubResource("ricochet_orb"), SubResource("shadow_ghost")])
+passive = SubResource("overheat")
+ult_damage_required = 1300.0
+ult_elimination_bonus = 8.0
+ult_passive_per_second = 0.8

@@ -1,8 +1,14 @@
 class_name RicochetOrb
 extends Ability
-## Ability 2 — RICOCHET ORB. One heavy orb that banks off walls like a billiard shot.
-## Locked in Phase 1: the slot, data, cooldown and input path exist; `_activate` is written in Phase 2.
+## One heavy orb that banks from enemy to enemy: up to 4 hits of 65 damage.
 
 
 func _activate() -> bool:
-	return false
+	player.launch("heavy_orb", {
+		"damage": param("damage", 65.0), "speed": param("speed", 34.0), "radius": 0.3,
+		"bounces": int(param("max_hits", 4)) - 1, "bounce_range": param("bounce_range", 14.0),
+	})
+	player.visual.fire("ability", "BigThrow", 1.5)
+	player.rig.add_shake(0.3)
+	Sfx.play("ricochet", -1)
+	return true

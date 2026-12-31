@@ -7,6 +7,7 @@ var _orbs: Array[MeshInstance3D] = []
 var _t := 0.0
 var radius := 0.62
 var height := 1.12
+var shadow := false ## faster, wider orbit during Shadow Ghost
 
 
 func _ready() -> void:
@@ -32,7 +33,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t += delta * (3.2 if shadow else 1.0)
+	radius = lerpf(radius, 0.85 if shadow else 0.62, 1.0 - exp(-4.0 * delta))
 	for i in COUNT:
 		var a := _t * 0.9 + TAU * i / COUNT
 		_orbs[i].position = Vector3(cos(a) * radius, height + sin(_t * 1.7 + i * 2.1) * 0.13, sin(a) * radius)

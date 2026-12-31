@@ -5,7 +5,7 @@ config_version=5
 
 config/name="VINE BIT"
 config/description="Hero shooter / battle royale. Phase 1: lobby, STRIKER and VINE ARENA."
-config/version="0.1.0"
+config/version="0.2.0"
 run/main_scene="res://scenes/startup.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 boot_splash/bg_color=Color(0.015, 0.03, 0.022, 1)

@@ -22,7 +22,7 @@ const DETAIL := [
 const DEFAULTS := {
 	"quality": 1, "fps_limit": 60, "cam_sens": 1.0, "aim_sens": 0.8, "fov": 75.0, "sfx_volume": 0.8,
 	"shadows": 1, "aa": 1, "render_scale": 0.8, "vibration": true, "button_scale": 1.0,
-	"button_opacity": 0.75, "show_fps": false,
+	"button_opacity": 0.75, "show_fps": false, "camera_shake": true, "layout": {},
 }
 
 var values := DEFAULTS.duplicate()
