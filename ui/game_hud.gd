@@ -80,6 +80,10 @@ func setup(p: Player) -> void:
 	_bind_hero()
 
 
+func start_match(_g: MatchGame) -> void:
+	pass
+
+
 func _on_setting(k: String) -> void:
 	if k == "show_fps":
 		_fps.visible = Settings.get_value("show_fps")

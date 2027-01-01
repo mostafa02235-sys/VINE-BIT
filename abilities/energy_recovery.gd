@@ -15,9 +15,13 @@ func _tick(delta: float) -> void:
 	if _calm < float(param("delay", 5.0)) or not player.health.is_alive() or player.health.health >= player.health.max_health:
 		_shown = 0.0
 		return
-	_shown += player.health.heal(float(param("per_second", 15.0)) * delta)
+	var done := player.health.heal(float(param("per_second", 15.0)) * delta)
+	_shown += done
+	if Combat.recorder:
+		Combat.recorder.on_heal(player, done)
 	if _shown >= float(param("per_second", 15.0)):
-		Effects.instance.number(player.center() + Vector3.UP * 0.9, "+%d" % roundi(_shown), Combat.COLOR_HEAL, false)
+		if player.team == 0:
+			Effects.instance.number(player.center() + Vector3.UP * 0.9, "+%d" % roundi(_shown), Combat.COLOR_HEAL, false)
 		_shown = 0.0
 
 

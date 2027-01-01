@@ -5,6 +5,7 @@ extends StaticBody3D
 const SIZE := Vector3(5.2, 3.0, 0.16)
 
 var team := 0
+var owner_hero: Node3D
 var health := HealthComponent.new()
 var body_radius := 0.1
 var _mat: ShaderMaterial
@@ -18,7 +19,8 @@ func setup(owner_team: int, hp: float) -> void:
 
 func _ready() -> void:
 	add_child(health)
-	collision_layer = Combat.TEAM_BARRIER[team]
+	add_to_group("barriers")
+	collision_layer = Combat.TEAM_BARRIER[team % 2]
 	collision_mask = 0
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()

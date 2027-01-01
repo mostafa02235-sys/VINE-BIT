@@ -1,7 +1,8 @@
 class_name Player
 extends CharacterBody3D
 ## Locally controlled hero: movement, stance, combat hooks and life cycle.
-## All intent comes from PlayerInput, so a network peer can drive the same class later.
+## All intent comes from PlayerInput, so a bot (AIController) or later a network peer drives the same
+## class with the same rules. `local` is true only for the hero on this phone.
 ## `equip()` builds everything hero-specific and can be called again at any time (hero switching).
 
 signal eliminated
@@ -26,6 +27,8 @@ class Cheats:
 	var instant_ultimate := false
 
 var team := 0
+var local := true ## false for bots: no camera, no vibration, sounds come from their position
+var display_name := ""
 var body_radius := 0.36
 var hero: HeroData
 var input := PlayerInput.new()
@@ -66,8 +69,8 @@ func setup(data: HeroData, at: Transform3D) -> void:
 	transform = Transform3D(Basis(), at.origin)
 	rig.yaw = at.basis.get_euler().y
 	add_to_group("combatants")
-	collision_layer = Combat.PLAYER_LAYER
-	collision_mask = Combat.WORLD | Combat.TARGET_LAYER
+	collision_layer = Combat.body_layer(team)
+	collision_mask = solid_mask()
 	floor_max_angle = deg_to_rad(48)
 	floor_snap_length = 0.45
 	floor_constant_speed = true
@@ -129,7 +132,27 @@ func _exit_tree() -> void:
 		abilities.cancel_all()
 
 
+func solid_mask() -> int:
+	return Combat.WORLD | Combat.body_mask(team)
+
+
 # ------------------------------------------------------------------ queries used by abilities
+## Sound of this hero: in the ear for the local player, at the body for everyone else.
+## `loud` is how far bots can hear it, in metres.
+func sound(n: String, db := 0.0, pitch_var := 0.0, loud := 38.0, kind := "ability") -> void:
+	if local:
+		Sfx.play(n, db, pitch_var)
+	else:
+		Sfx.play_at(n, center(), db + 2.0, maxf(pitch_var, 0.03))
+	if loud > 0.0:
+		NoiseBus.report(self, global_position, kind, loud)
+
+
+func vibrate(ms: int) -> void:
+	if local:
+		Settings.vibrate(ms)
+
+
 func eye_height() -> float:
 	var s := hero.model_scale
 	if not health.is_alive():
@@ -209,8 +232,9 @@ func _filter_incoming(amount: float, _from: Vector3) -> float:
 
 
 func on_dealt(amount: float, target: Node3D, is_elimination: bool, crit: bool) -> void:
-	GameState.add_stat("hits")
-	GameState.add_stat("damage", int(amount))
+	if local:
+		GameState.add_stat("hits")
+		GameState.add_stat("damage", int(amount))
 	ultimate.add_damage(amount)
 	if is_elimination:
 		ultimate.add_elimination()
@@ -226,12 +250,20 @@ func try_deflect(p: Projectile) -> bool:
 	return false
 
 
+## One trigger pull (orb, bolt, arrow or swing), counted for accuracy.
+func on_shot() -> void:
+	if local:
+		GameState.add_stat("shots")
+	if Combat.recorder:
+		Combat.recorder.on_shot(self)
+
+
 func push(impulse: Vector3) -> void:
 	velocity += impulse
 
 
-func set_revealed(_on: bool) -> void:
-	pass
+func set_revealed(on: bool) -> void:
+	visual.set_revealed(on)
 
 
 # ------------------------------------------------------------------ forced movement (dash, grapple, rush)
@@ -239,7 +271,12 @@ func set_revealed(_on: bool) -> void:
 func force_motion(v: Vector3, seconds: float, through_enemies: bool) -> void:
 	_forced = v
 	_forced_left = seconds
-	collision_mask = Combat.WORLD if through_enemies else (Combat.WORLD | Combat.TARGET_LAYER)
+	collision_mask = Combat.WORLD if through_enemies else solid_mask()
+
+
+## A dash, rush or grapple is moving the hero right now.
+func active_motion() -> bool:
+	return _forced_left > 0.0
 
 
 func stop_forced_motion() -> void:
@@ -247,7 +284,7 @@ func stop_forced_motion() -> void:
 		velocity = velocity.limit_length(hero.sprint_speed)
 	_forced = Vector3.ZERO
 	_forced_left = 0.0
-	collision_mask = Combat.WORLD | Combat.TARGET_LAYER
+	collision_mask = solid_mask()
 
 
 func _physics_process(delta: float) -> void:
@@ -341,6 +378,7 @@ func _update_movement(act: bool, delta: float) -> void:
 		_airborne = 0.0
 		sliding = 0.0
 		Sfx.play_at("jump", global_position, -6)
+		NoiseBus.report(self, global_position, "step", 12.0)
 	if on_floor and not _jumped and flat.length() > 0.2:
 		_try_step_up(flat * delta)
 	_fall_speed = minf(velocity.y, _fall_speed) if not on_floor else _fall_speed
@@ -354,6 +392,7 @@ func _update_movement(act: bool, delta: float) -> void:
 			if _fall_speed < -7.0:
 				Effects.instance.dust(global_position, clampf(-_fall_speed / 12.0, 0.6, 1.6), ground_surface())
 			Sfx.play_at("land", global_position, -4 if _fall_speed < -9.0 else -10)
+			NoiseBus.report(self, global_position, "step", 16.0 if _fall_speed < -7.0 else 9.0)
 			if _fall_speed < -11.0:
 				rig.add_shake(0.45)
 		_airborne = 0.0
@@ -362,6 +401,7 @@ func _update_movement(act: bool, delta: float) -> void:
 		if _stride > (2.5 if sprinting else 1.9):
 			_stride = 0.0
 			Sfx.play_at("step_%d" % (randi() % 4), global_position, -18 if crouching else -9)
+			NoiseBus.report(self, global_position, "step", 2.5 if crouching else (18.0 if sprinting else 11.0))
 			if sprinting:
 				Effects.instance.dust(global_position, 0.45, ground_surface())
 	else:
@@ -426,8 +466,9 @@ func _on_damaged(amount: float, _from: Vector3) -> void:
 	visual.fire("hit")
 	visual.flash(Color(1, 0.12, 0.06, 0.55))
 	rig.add_shake(0.6)
-	Sfx.play("hurt", -3, 0.08)
-	Settings.vibrate(45)
+	if local:
+		Sfx.play("hurt", -3, 0.08)
+		Settings.vibrate(45)
 
 
 func _on_died() -> void:
@@ -437,7 +478,8 @@ func _on_died() -> void:
 	Effects.instance.burst(global_position + Vector3.UP, hero.accent, 1.6)
 	Effects.instance.motes(global_position + Vector3.UP * 0.9, hero.accent, 1.2)
 	visual.dissolve(1.0, 1.1, 0.7)
-	Settings.vibrate(120)
+	collision_layer = 0 # a beaten hero blocks nobody's shot
+	vibrate(120)
 	eliminated.emit()
 
 
@@ -449,6 +491,7 @@ func respawn() -> void:
 	rig.pitch = 0.0
 	input.crouch = false
 	health.restore()
+	collision_layer = Combat.body_layer(team)
 	visual.set_state("ground")
 	visual.dissolve(0.0, 0.8)
 	Effects.instance.ring(global_position + Vector3.UP * 0.05, hero.accent, 2.4, 0.6)

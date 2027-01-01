@@ -21,7 +21,7 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_flat.append(p)
-	for i in 14:
+	for i in 26:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "SFX"
 		p.unit_size = 14.0

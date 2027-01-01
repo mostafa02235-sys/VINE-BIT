@@ -20,7 +20,7 @@ func _start() -> void:
 	player.effects.add("perfect_aim", data.display_name, data.duration, {"attack_speed": param("draw_speed", 1.6)}, Color("4dff7c"))
 	player.visual.fire("ability", "Transform", 1.4)
 	player.screen_tint.emit(Color(0.0, 0.13, 0.05), data.duration)
-	Sfx.play("ult_hawk", 0)
+	player.sound("ult_hawk", 0, 0.0, 80.0, "ultimate")
 	Effects.instance.ring(player.global_position, Color(0.25, 1, 0.45), 7.0, 0.7)
 	player.visual.start_aura(Color(0.25, 1.0, 0.45), data.duration)
 	player.rig.ultimate_shot()
@@ -73,7 +73,7 @@ func _set_target(e: Node3D) -> void:
 	_last_pos = e.center() if e else Vector3.ZERO
 	_hold = 0.35
 	if e:
-		Sfx.play("lock", -8)
+		player.sound("lock", -8, 0.0, 0.0, "")
 
 
 ## Where to point so the arrow meets the moving target, including arrow drop.

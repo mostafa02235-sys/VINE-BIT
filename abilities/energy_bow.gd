@@ -30,13 +30,13 @@ func hold(delta: float) -> void:
 		drawing = true
 		charge = 0.0
 		player.visual.fire("draw", "BowHold", player.visual.length_of("BowDraw") / draw_time())
-		Sfx.play("bow_draw", -6)
+		player.sound("bow_draw", -6, 0.0, 0.0, "")
 	var before := charge
 	charge = minf(charge + delta / draw_time(), 1.0)
 	if before < 1.0 and charge >= 1.0:
 		player.visual.freeze("draw")
-		Sfx.play("bow_ready", -10)
-		Settings.vibrate(12)
+		player.sound("bow_ready", -10, 0.0, 0.0, "")
+		player.vibrate(12)
 
 
 func release() -> void:
@@ -52,8 +52,8 @@ func _activate() -> bool:
 	})
 	_let_go()
 	player.visual.fire("attack", "BowRelease", 1.4)
-	Sfx.play("bow_release", lerpf(-9, -2, c), 0.05)
-	GameState.add_stat("shots")
+	player.sound("bow_release", lerpf(-9, -2, c), 0.05, 30.0, "shot")
+	player.on_shot()
 	return true
 
 

@@ -13,11 +13,12 @@ func _start() -> void:
 	var fwd := player.flat_aim()
 	barrier = EnergyBarrier.new()
 	barrier.setup(player.team, param("health", 400.0))
+	barrier.owner_hero = player
 	Effects.instance.add_child(barrier)
 	barrier.global_transform = Transform3D(Basis.looking_at(fwd, Vector3.UP), player.global_position + fwd * 2.4)
 	barrier.health.died.connect(cancel)
 	player.visual.fire("ability", "Deploy", 1.5)
-	Sfx.play("barrier", -2)
+	player.sound("barrier", -2, 0.0, 38.0, "ability")
 
 
 func _finish() -> void:

@@ -14,7 +14,7 @@ func _start() -> void:
 	player.abilities.primary.reset()
 	player.effects.add("deflect", data.display_name, data.duration, {}, Color("b46bff"))
 	player.visual.hold_pose("Deflect")
-	Sfx.play("deflect_up", -2)
+	player.sound("deflect_up", -2, 0.0, 38.0, "ability")
 	Effects.instance.ring(player.global_position, Color(0.65, 0.25, 1.0), 2.4, 0.35)
 
 
@@ -25,7 +25,7 @@ func try_deflect(p: Projectile) -> bool:
 	deflected += 1
 	p.reflect(player, (player.aim_point() - p.global_position).normalized(), param("reflect", 0.7))
 	player.rig.add_shake(0.25)
-	Sfx.play("deflect_hit", 0, 0.08)
+	player.sound("deflect_hit", 0, 0.08, 38.0, "ability")
 	Effects.instance.burst(p.global_position, Color(0.75, 0.4, 1.0), 0.9)
 	return true
 

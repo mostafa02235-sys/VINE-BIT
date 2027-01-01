@@ -23,7 +23,7 @@ func _activate() -> bool:
 	_target = find_target()
 	if _target == null:
 		player.notice.emit("No target in range")
-		Sfx.play("empty", -8)
+		player.sound("empty", -8, 0.0, 0.0, "")
 		return false
 	return true
 
@@ -31,7 +31,7 @@ func _activate() -> bool:
 func _start() -> void:
 	_done = false
 	player.visual.fire("full", "Rush", 1.5)
-	Sfx.play("dash", 0)
+	player.sound("dash", 0, 0.0, 38.0, "ability")
 	player.visual.trail_ghosts(0.5)
 
 

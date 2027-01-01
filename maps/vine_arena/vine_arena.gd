@@ -23,6 +23,7 @@ var layout: Dictionary
 var player: Player
 var hud: GameHud
 var training: TrainingGround
+var game: MatchGame ## PLAY VS BOTS; null in training
 var eliminations := 0
 var _heights := PackedFloat32Array()
 var _n := 0
@@ -49,6 +50,7 @@ func build_progress() -> float: return _progress
 
 func _ready() -> void:
 	Sfx.pad(false)
+	Combat.reset_rules()
 	layout = JSON.parse_string(FileAccess.get_file_as_string(DIR + "layout.json"))
 	_n = int(layout.n)
 	_size = layout.size
@@ -77,12 +79,15 @@ func _ready() -> void:
 	add_child(fx)
 	fx.water = AABB(Vector3(layout.pond[0] - 33.0, layout.pond[1] - 6.0, layout.pond[2] - 28.0), Vector3(66, 6, 56))
 	fx.ground_kind = ground_kind
-	_spawn_targets()
-	_spawn_player()
-	await _step(0.97)
-	training = TrainingGround.new()
-	training.setup(self, player, hud)
-	add_child(training)
+	if GameState.match_config:
+		await _start_match(GameState.match_config)
+	else:
+		_spawn_targets()
+		_spawn_player()
+		await _step(0.97)
+		training = TrainingGround.new()
+		training.setup(self, player, hud)
+		add_child(training)
 	_apply_quality()
 	apply_time()
 	Settings.changed.connect(func(k: String) -> void:
@@ -102,7 +107,7 @@ func _step(p: float) -> void:
 # ---------------------------------------------------------------- environment
 ## Sunrise, day, sunset or night, chosen in the training menu or in the settings.
 func apply_time() -> void:
-	var p := _light.apply(Settings.get_value("time_of_day"))
+	var p := _light.apply(GameState.match_config.time_of_day if GameState.match_config else Settings.get_value("time_of_day"))
 	_ground_mat.set_shader_parameter("cloud_shade", p.shade)
 	for k in ["shallow", "deep", "sky_tint"]:
 		_water_mat.set_shader_parameter(k, p[k])
@@ -545,6 +550,20 @@ func _reward(xp: int, victim: String) -> void:
 	hud.on_elimination(eliminations, victim, xp)
 
 
+func _start_match(c: MatchConfig) -> void:
+	game = MatchGame.new()
+	game.setup(c, self)
+	add_child(game)
+	player = game.player
+	await _step(0.94)
+	if player:
+		hud = GameHud.new()
+		add_child(hud)
+		hud.setup(player)
+		hud.start_match(game)
+	await _step(0.98)
+
+
 func _spawn_player() -> void:
 	var s: Array = layout.spawns[0]
 	player = Player.new()
@@ -561,13 +580,17 @@ func _spawn_player() -> void:
 
 ## The energy fence burns: 60 damage every half second and a push back inside.
 func _physics_process(delta: float) -> void:
-	if player == null or not _built:
+	if (player == null and game == null) or not _built:
 		return
 	_shock = maxf(_shock - delta, 0.0)
-	var p := player.global_position
-	if maxf(absf(p.x), absf(p.z)) > EDGE - 0.45 and _shock <= 0.0 and player.health.is_alive():
+	if _shock > 0.0:
+		return
+	for h: Player in (game.heroes if game else [player] as Array[Player]):
+		var p := h.global_position
+		if maxf(absf(p.x), absf(p.z)) <= EDGE - 0.45 or not h.health.is_alive():
+			continue
 		_shock = 0.5
 		var out := Vector3(signf(p.x), 0, 0) if absf(p.x) > absf(p.z) else Vector3(0, 0, signf(p.z))
-		player.health.take_damage(60.0, p + out * 3.0)
-		player.velocity += -out * 13.0 + Vector3.UP * 3.0
+		h.health.take_damage(60.0, p + out * 3.0)
+		h.velocity += -out * 13.0 + Vector3.UP * 3.0
 		Effects.instance.burst(p + out * 0.4 + Vector3.UP, Color(0.2, 1, 0.45), 1.4)

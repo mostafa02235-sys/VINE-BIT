@@ -413,7 +413,7 @@ func locomotion(local_velocity: Vector2, aiming: bool, pitch: float, delta: floa
 	_aim = move_toward(_aim, 1.0 if aiming else 0.0, delta * (9.0 if aiming else 3.5))
 	tree.set("parameters/aim/blend_amount", _aim)
 	tree.set("parameters/held/blend_amount", move_toward(tree.get("parameters/held/blend_amount"), 1.0 if held else 0.0, delta * 9.0))
-	if in_play:
+	if in_play and detail == 0:
 		_ground_feet(delta)
 		_vary_idle(speed, aiming, delta)
 	if _cloth:
@@ -608,6 +608,60 @@ func _shadow_smoke() -> GPUParticles3D:
 	q.material = MaterialLibrary.fx("fx_smoke", Color.WHITE, true, false)
 	g.draw_pass_1 = q
 	return g
+
+
+var _reveal: Array[MeshInstance3D] = []
+var _reveals := 0
+
+## Outline through walls while an enemy scanner sees this hero.
+func set_revealed(on: bool) -> void:
+	_reveals = maxi(_reveals + (1 if on else -1), 0)
+	if _reveals > 0 and _reveal.is_empty():
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://environments/shaders/reveal.gdshader")
+		mat.render_priority = 6
+		for src in _meshes:
+			if src.name.begins_with("Outfit") or src.name.begins_with("Hair"):
+				var m := MeshInstance3D.new()
+				m.mesh = src.mesh
+				m.skin = src.skin
+				m.material_override = mat
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				src.get_parent().add_child(m)
+				m.skeleton = src.skeleton
+				_reveal.append(m)
+	elif _reveals == 0:
+		for m in _reveal:
+			m.queue_free()
+		_reveal.clear()
+
+
+# ------------------------------------------------------------------ level of detail for bots
+## 0 = everything, 1 = no springs or foot rays, 2 = animation at a third of the rate, 3 = not animated.
+var detail := 0
+var _owed := 0.0
+var _skip := 0
+
+func set_detail(level: int) -> void:
+	if level == detail:
+		return
+	detail = level
+	springs.active = level == 0 and bool(Settings.get_value("secondary_motion"))
+	pose.active = level < 3
+	tree.active = level < 3
+	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if level == 2 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	face.set_process(level == 0)
+	pose.foot_weight = 0.0
+
+
+func _process(delta: float) -> void:
+	if detail != 2:
+		return
+	_owed += delta
+	_skip = (_skip + 1) % 3
+	if _skip == 0:
+		tree.advance(_owed)
+		_owed = 0.0
 
 
 # ------------------------------------------------------------------ feedback

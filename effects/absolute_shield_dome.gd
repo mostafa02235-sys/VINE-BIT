@@ -4,6 +4,7 @@ extends Node3D
 ## so everyone inside can shoot out while nothing hostile gets in.
 
 var team := 0
+var owner_hero: Node3D
 var radius := 7.0
 var health := HealthComponent.new()
 var _mat: ShaderMaterial

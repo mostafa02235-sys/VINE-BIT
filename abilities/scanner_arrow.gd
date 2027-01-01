@@ -10,7 +10,7 @@ var _pulse := 0.0
 func _activate() -> bool:
 	player.launch("scan_arrow", {"damage": 0.0, "speed": 80.0, "gravity": 7.0, "radius": 0.06, "on_world": _on_world, "on_target": _on_target})
 	player.visual.fire("attack", "BowRelease", 1.4)
-	Sfx.play("bow_release", -4)
+	player.sound("bow_release", -4, 0.0, 30.0, "shot")
 	return true
 
 
@@ -45,17 +45,19 @@ func _tick_active(delta: float) -> void:
 	for e in now:
 		if not _seen.has(e):
 			_seen.append(e)
-			e.set_revealed(true)
+			if player.team == 0: # outlines are drawn for the local team only; bots read revealed()
+				e.set_revealed(true)
 	for i in range(_seen.size() - 1, -1, -1):
 		if not is_instance_valid(_seen[i]) or not now.has(_seen[i]):
 			if is_instance_valid(_seen[i]):
-				_seen[i].set_revealed(false)
+				if player.team == 0:
+					_seen[i].set_revealed(false)
 			_seen.remove_at(i)
 
 
 func _finish() -> void:
 	for e in _seen:
-		if is_instance_valid(e):
+		if is_instance_valid(e) and player.team == 0:
 			e.set_revealed(false)
 	_seen.clear()
 

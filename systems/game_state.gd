@@ -18,6 +18,11 @@ var hero_id := "striker"
 var mode_id := "training"
 var stats := {"eliminations": 0, "moving_eliminations": 0, "hits": 0, "shots": 0, "damage": 0}
 var claimed: Array = []
+var match_config: MatchConfig ## set by PLAY VS BOTS, null in training
+var match_setup := {} ## last used match options
+var roster: Array = [] ## line-up of the next match, made by MatchRoster
+var adaptive_offset := 0.0 ## learned by AdaptiveDifficulty
+var form: Array = [] ## performance of the last matches, 0..1
 var _dirty := false
 
 
@@ -91,7 +96,7 @@ func _touch() -> void:
 func save_profile() -> void:
 	_dirty = false
 	var c := ConfigFile.new()
-	for k: String in ["username", "level", "xp", "bits", "hero_id", "mode_id", "stats", "claimed"]:
+	for k: String in ["username", "level", "xp", "bits", "hero_id", "mode_id", "stats", "claimed", "match_setup", "adaptive_offset", "form"]:
 		c.set_value("profile", k, get(k))
 	c.save(PATH)
 
@@ -100,7 +105,7 @@ func load_profile() -> void:
 	var c := ConfigFile.new()
 	if c.load(PATH) != OK:
 		return
-	for k: String in ["username", "level", "xp", "bits", "hero_id", "mode_id", "stats", "claimed"]:
+	for k: String in ["username", "level", "xp", "bits", "hero_id", "mode_id", "stats", "claimed", "match_setup", "adaptive_offset", "form"]:
 		var v: Variant = c.get_value("profile", k, get(k))
 		if typeof(v) == typeof(get(k)):
 			set(k, v)

@@ -41,9 +41,11 @@ func _activate() -> bool:
 	_hit.clear()
 	_queued = false
 	_wave_sent = false
+	if Combat.recorder:
+		Combat.recorder.on_shot(player)
 	player.visual.fire("attack", CLIPS[_swing], player.visual.length_of(CLIPS[_swing]) / _len)
 	player.visual.blade_trail(true)
-	Sfx.play("slash_%d" % (_swing + 1), -3, 0.05)
+	player.sound("slash_%d" % (_swing + 1), -3, 0.05, 24.0, "shot")
 	return true
 
 
@@ -72,7 +74,7 @@ func _sweep() -> void:
 	var c := player.center()
 	var fwd := player.flat_aim()
 	var reach: float = param("range", 3.5)
-	for e in Combat.enemies(get_tree(), player.team):
+	for e in Combat.victims(player):
 		if _hit.has(e):
 			continue
 		var d: Vector3 = e.center() - c
@@ -85,7 +87,7 @@ func _sweep() -> void:
 			continue
 		_hit[e] = true
 		var at: Vector3 = e.center() - flat.normalized() * float(e.body_radius)
-		Combat.hit(e, (param("damages", [55.0, 65.0, 100.0]) as Array)[_swing], player, at, {"crit": false})
+		Combat.hit(e, (param("damages", [55.0, 65.0, 100.0]) as Array)[_swing], player, at, {"primary": true})
 		Effects.instance.burst(at, Color(0.65, 0.25, 1.0), 0.8 + 0.3 * _swing)
 		Sfx.play_at("blade_hit", at, 0, 0.08)
 		player.rig.add_shake(0.18 + 0.14 * _swing)
@@ -97,7 +99,7 @@ func _send_wave() -> void:
 		"damage": ult.param("wave_damage", 95.0), "speed": 46.0, "radius": 0.55, "range": ult.param("wave_range", 60.0),
 		"pierce": int(ult.param("wave_targets", 3)) - 1, "roll": [0.7, -0.7, 1.45][_swing],
 	})
-	Sfx.play("blade_wave", -4, 0.06)
+	player.sound("blade_wave", -4, 0.06, 38.0, "ability")
 
 
 func reset() -> void:

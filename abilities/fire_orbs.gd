@@ -14,4 +14,4 @@ func _shoot() -> void:
 		"speed": param("speed", 58.0),
 	})
 	player.visual.fire("attack")
-	Sfx.play("fire_orb", -4, 0.07)
+	player.sound("fire_orb", -4, 0.07, 46.0, "shot")

@@ -7,6 +7,11 @@ const PLAYER_LAYER := 2
 const TARGET_LAYER := 4
 const TEAM_BARRIER := [8, 16] ## barrier layer per team; stops only the other team's projectiles
 
+## Match rules. Training keeps the defaults: player on team 0, robots on team 1.
+static var friendly_fire := false
+static var mixed := false ## bodies of every team are tested (free for all, or friendly fire on)
+static var recorder: Object ## match statistics: on_hit(), on_blocked(), on_heal(); may be null
+
 const COLOR_NORMAL := Color("fff7f0")
 const COLOR_CRIT := Color("ffd23f")
 const COLOR_HEAL := Color("4dff7c")
@@ -14,12 +19,29 @@ const COLOR_SHIELD := Color("4fb4ff")
 const COLOR_ELIM := Color("ff3b2e")
 
 
+static func reset_rules() -> void:
+	friendly_fire = false
+	mixed = false
+	recorder = null
+
+
+static func body_layer(team: int) -> int:
+	return PLAYER_LAYER if team == 0 else TARGET_LAYER
+
+
 static func body_mask(team: int) -> int:
+	if mixed:
+		return PLAYER_LAYER | TARGET_LAYER
 	return TARGET_LAYER if team == 0 else PLAYER_LAYER
 
 
 static func projectile_mask(team: int) -> int:
-	return WORLD | body_mask(team) | TEAM_BARRIER[1 - team]
+	return WORLD | body_mask(team) | (24 if mixed else TEAM_BARRIER[1 - team % 2])
+
+
+## May `source` (on `team`) hurt this body?
+static func hostile(team: int, source: Node3D, target: Node3D) -> bool:
+	return target != source and (target.team != team or friendly_fire)
 
 
 ## Living enemies of `team`.
@@ -33,6 +55,25 @@ static func enemies(tree: SceneTree, team: int) -> Array[Node3D]:
 
 static func enemies_near(from: Node3D, center: Vector3, radius: float, team: int) -> Array[Node3D]:
 	return enemies(from.get_tree(), team).filter(func(n: Node3D) -> bool: return n.center().distance_to(center) <= radius)
+
+
+## Everyone an area attack of `who` can hurt: enemies, plus team-mates when friendly fire is on.
+static func victims(who: Node3D) -> Array[Node3D]:
+	if not friendly_fire:
+		return enemies(who.get_tree(), who.team)
+	var out: Array[Node3D] = []
+	for n: Node3D in who.get_tree().get_nodes_in_group("combatants"):
+		if n != who and n.health.is_alive():
+			out.append(n)
+	return out
+
+
+static func allies(tree: SceneTree, team: int, except: Node3D = null) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for n: Node3D in tree.get_nodes_in_group("combatants"):
+		if n.team == team and n != except and n.health.is_alive():
+			out.append(n)
+	return out
 
 
 static func line_of_sight(from: Node3D, a: Vector3, b: Vector3) -> bool:
@@ -50,6 +91,7 @@ static func hit(target: Node3D, amount: float, source: Node3D, point: Vector3, o
 		for dome: AbsoluteShieldDome in target.get_tree().get_nodes_in_group("domes"):
 			if dome.team == target.team and dome.protects(target.center()) and not dome.contains(from + Vector3.UP):
 				dome.absorb(amount, dome.surface_point(from))
+				blocked(dome.owner_hero, amount)
 				return 0.0
 	var live_source := is_instance_valid(source)
 	if live_source and source.has_method("outgoing_damage"):
@@ -63,12 +105,19 @@ static func hit(target: Node3D, amount: float, source: Node3D, point: Vector3, o
 	var crit: bool = opts.get("crit", false)
 	if target.has_method("on_hit"):
 		target.on_hit(dealt, point)
-	if live_source and source.team == 0 and Effects.instance:
+	if recorder:
+		recorder.on_hit(target, source if live_source else null, dealt, dead, crit, opts.get("primary", false))
+	if live_source and source.team == 0 and source.get("local") != false and Effects.instance:
 		var c := COLOR_ELIM if dead else (COLOR_SHIELD if shielded else (COLOR_CRIT if crit else COLOR_NORMAL))
 		Effects.instance.number(point + Vector3.UP * 0.3, str(roundi(dealt)) + ("!" if crit else ""), c, crit or dead)
 	if live_source and source.has_method("on_dealt"):
 		source.on_dealt(dealt, target, dead, crit)
 	return dealt
+
+
+static func blocked(hero: Node3D, amount: float) -> void:
+	if recorder and is_instance_valid(hero):
+		recorder.on_blocked(hero, amount)
 
 
 static func heal(target: Node3D, amount: float, show := true) -> float:

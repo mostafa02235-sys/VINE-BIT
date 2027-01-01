@@ -214,7 +214,7 @@ func launch(shooter: Node3D, owner_team: int, from: Vector3, dir: Vector3, cfg: 
 	_flying = true
 	_shape.radius = _radius
 	_query.collision_mask = Combat.WORLD if cfg.get("world_only", false) else Combat.projectile_mask(team)
-	_query.exclude = []
+	_query.exclude = [shooter.get_rid()] if shooter is CollisionObject3D else []
 	global_position = from
 	_face()
 	reset_physics_interpolation()
@@ -280,6 +280,7 @@ func _advance(motion: Vector3) -> bool:
 				if p != Vector3.INF:
 					global_position = p
 					dome.absorb(damage, p)
+					Combat.blocked(dome.owner_hero, damage)
 					_impact(p)
 					_finish()
 					return true
@@ -293,14 +294,28 @@ func _advance(motion: Vector3) -> bool:
 	_query.transform.origin = global_position
 	_query.motion = Vector3.ZERO
 	var target: Node3D = null
+	var friends: Array[RID] = []
 	for h in space.intersect_shape(_query, 6):
 		if h.collider is EnergyBarrier:
+			if h.collider.team == team:
+				friends.append(h.collider.get_rid())
+				continue
+			Combat.blocked(h.collider.owner_hero, damage)
 			h.collider.absorb(damage, global_position)
 			_impact(global_position)
 			_finish()
 			return true
 		if h.collider.is_in_group("combatants"):
-			target = h.collider
+			if Combat.hostile(team, source if is_instance_valid(source) else null, h.collider):
+				target = h.collider
+			else:
+				friends.append(h.collider.get_rid())
+	if target == null and not friends.is_empty():
+		# own side: fly on as if nobody stood there
+		var ex := _query.exclude
+		ex.append_array(friends)
+		_query.exclude = ex
+		return _advance(motion * (1.0 - r[1]))
 	if target:
 		if _hit_target(target):
 			return true
@@ -329,7 +344,7 @@ func _hit_target(target: Node3D) -> bool:
 	var head: bool = target.has_method("is_head") and target.is_head(at)
 	var mult: float = _cfg.get("head_multiplier", 1.0) if head else 1.0
 	if damage > 0.0:
-		Combat.hit(target, damage * mult, source, at, {"crit": head and mult > 1.0, "head": head, "crossed_shield": true})
+		Combat.hit(target, damage * mult, source, at, {"crit": head and mult > 1.0, "head": head, "crossed_shield": true, "primary": kind in ["orb", "shadow_orb", "bolt", "arrow", "blade"]})
 	_impact(at)
 	_notify("on_target", [target, at])
 	if _bounces > 0:

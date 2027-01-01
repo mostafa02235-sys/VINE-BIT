@@ -42,7 +42,7 @@ func _tick(delta: float) -> void:
 		recharge_left -= delta
 		if recharge_left <= 0.0:
 			_fill()
-			Sfx.play("recharged", -6)
+			player.sound("recharged", -6, 0.0, 0.0, "")
 
 
 func _fill() -> void:
@@ -58,7 +58,7 @@ func start_recharge() -> bool:
 	recharge_left = recharge_time
 	recharge_started.emit(recharge_time)
 	player.visual.fire("recharge", "", player.visual.clip_length("recharge") / recharge_time)
-	Sfx.play("recharge", -8)
+	player.sound("recharge", -8, 0.0, 12.0, "reload")
 	return true
 
 
@@ -70,7 +70,7 @@ func hold(_delta: float) -> void:
 	if ammo <= 0:
 		if _dry <= 0.0:
 			_dry = 0.4
-			Sfx.play("empty", -6)
+			player.sound("empty", -6, 0.0, 0.0, "")
 		start_recharge()
 		return
 	if _since_shot >= interval() - 0.0001:
@@ -88,7 +88,7 @@ func _activate() -> bool:
 		ammo -= 1
 		ammo_changed.emit(ammo, max_ammo)
 	_shoot()
-	GameState.add_stat("shots")
+	player.on_shot()
 	if ammo == 0:
 		start_recharge()
 	return true

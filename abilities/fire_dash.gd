@@ -22,7 +22,7 @@ func _start() -> void:
 	_travelled = 0.0
 	player.visual.fire("full", "DashPose", 1.6)
 	player.rig.add_shake(0.35)
-	Sfx.play("dash", 0)
+	player.sound("dash", 0, 0.0, 38.0, "ability")
 	Effects.instance.burst(player.center(), Color(1, 0.35, 0.08), 1.3)
 	player.visual.trail_ghosts(data.duration + 0.05)
 
@@ -31,7 +31,7 @@ func _tick_active(_delta: float) -> void:
 	var now := player.global_position
 	_travelled += now.distance_to(_last)
 	Effects.instance.flame(now)
-	for e in Combat.enemies(get_tree(), player.team):
+	for e in Combat.victims(player):
 		if _hit.has(e):
 			continue
 		var c: Vector3 = e.center()

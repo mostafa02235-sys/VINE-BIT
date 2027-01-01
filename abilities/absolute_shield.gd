@@ -12,6 +12,7 @@ func _activate() -> bool:
 func _start() -> void:
 	dome = AbsoluteShieldDome.new()
 	dome.setup(player.team, param("radius", 7.0), param("health", 1500.0))
+	dome.owner_hero = player
 	Effects.instance.add_child(dome)
 	dome.global_position = player.global_position + Vector3.UP * 0.6
 	dome.health.died.connect(cancel)
@@ -22,7 +23,7 @@ func _start() -> void:
 	player.visual.start_aura(Color(1.0, 0.32, 0.66), data.duration)
 	player.rig.ultimate_shot()
 	Effects.instance.ring(player.global_position, Color(1, 0.35, 0.7), 8.0, 0.8)
-	Sfx.play("ult_nova", 0)
+	player.sound("ult_nova", 0, 0.0, 80.0, "ultimate")
 
 
 func _finish() -> void:

@@ -6,8 +6,8 @@ extends Ability
 func _activate() -> bool:
 	var radius: float = param("radius", 8.0)
 	var c := player.center()
-	for e in Combat.enemies_near(player, c, radius, player.team):
-		if not Combat.line_of_sight(player, c, e.center()):
+	for e in Combat.victims(player):
+		if e.center().distance_to(c) > radius or not Combat.line_of_sight(player, c, e.center()):
 			continue
 		var away: Vector3 = e.center() - c
 		away.y = 0.0
@@ -16,7 +16,7 @@ func _activate() -> bool:
 			e.push(away.normalized() * float(param("force", 14.0)) + Vector3.UP * 4.0)
 	player.visual.fire("ability", "Push", 1.5)
 	player.rig.add_shake(0.5)
-	Sfx.play("push", 0)
+	player.sound("push", 0, 0.0, 38.0, "ability")
 	Effects.instance.ring(player.global_position, Color(1.0, 0.3, 0.65), radius, 0.45)
 	Effects.instance.dome(player.center(), Color(1.0, 0.3, 0.65), radius, 0.4)
 	return true

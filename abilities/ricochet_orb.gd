@@ -10,5 +10,5 @@ func _activate() -> bool:
 	})
 	player.visual.fire("ability", "BigThrow", 1.5)
 	player.rig.add_shake(0.3)
-	Sfx.play("ricochet", -1)
+	player.sound("ricochet", -1, 0.0, 38.0, "ability")
 	return true

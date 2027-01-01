@@ -13,7 +13,7 @@ func _activate() -> bool:
 	var reach: float = param("range", 35.0)
 	player.launch("grapple", {"damage": 0.0, "speed": 95.0, "radius": 0.06, "range": reach, "on_world": _on_anchor, "on_miss": _on_miss, "world_only": true})
 	player.visual.fire("attack", "BowRelease", 1.4)
-	Sfx.play("grapple", -3)
+	player.sound("grapple", -3, 0.0, 38.0, "ability")
 	return true
 
 
@@ -30,7 +30,7 @@ func _on_anchor(point: Vector3, normal: Vector3) -> void:
 	_stuck = 0.0
 	active = true
 	time_left = 3.0
-	Sfx.play("grapple_pull", -4)
+	player.sound("grapple_pull", -4, 0.0, 38.0, "ability")
 
 
 func _tick_active(delta: float) -> void:

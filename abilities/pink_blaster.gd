@@ -6,4 +6,4 @@ extends MagazineWeapon
 func _shoot() -> void:
 	player.launch("bolt", {"damage": param("damage", 30.0), "speed": param("speed", 75.0), "radius": 0.1})
 	player.visual.fire("attack")
-	Sfx.play("blaster", -5, 0.06)
+	player.sound("blaster", -5, 0.06, 46.0, "shot")
