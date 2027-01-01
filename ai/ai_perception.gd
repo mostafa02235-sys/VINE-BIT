@@ -47,7 +47,9 @@ func scan(elapsed: float) -> void:
 						ease *= 0.5
 					if e.crouching:
 						ease *= 0.75
-					t.awareness = minf(t.awareness + elapsed * ease / need, 1.0)
+					# the time since the last look only counts if the enemy was already in sight then
+					t.awareness = minf(t.awareness + (elapsed if t.in_sight else 0.02) * ease / need, 1.0)
+		t.in_sight = sees
 		if sees and t.awareness >= 1.0:
 			t.on_target = t.on_target + elapsed if t.visible else 0.0
 			t.visible = true

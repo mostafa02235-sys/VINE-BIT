@@ -117,6 +117,8 @@ func _physics_process(delta: float) -> void:
 	var count := bots.size()
 	for i in count:
 		var b := bots[(i + _round) % count]
+		if active:
+			b.look_around()
 		if active and b.due() and thought < thinks_per_tick:
 			var t0 := Time.get_ticks_usec()
 			b.think()

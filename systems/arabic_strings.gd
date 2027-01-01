@@ -85,4 +85,23 @@ const TABLE := {
 	# button editor
 	"Attack": "هجوم", "Jump": "قفز", "Crouch": "انحناء", "Recharge": "إعادة شحن", "Ability 1": "القدرة 1", "Ability 2": "القدرة 2", "Sprint": "ركض", "Move stick": "عصا الحركة",
 	"Size": "الحجم", "Opacity": "الشفافية", "Reset": "إعادة", "Save": "حفظ", "Drag a button to move it. Tap one to resize it.": "اسحب الزر لنقله، واضغط عليه لتغيير حجمه.",
+	# play vs bots
+	"Play VS Bots": "العب ضد البوتات", "PLAY VS BOTS": "العب ضد البوتات", "Offline matches from 1v1 to 5v5 and Free For All.": "مباريات بدون إنترنت من 1 ضد 1 حتى 5 ضد 5 والكل ضد الكل.",
+	"Control Point": "نقطة السيطرة", "5v5, hold the zone.": "5 ضد 5، سيطر على المنطقة.", "CHOOSE HERO": "اختر البطل", "CHOOSE YOUR HERO": "اختر بطلك", "START MATCH": "ابدأ المباراة", "Start now": "ابدأ الآن",
+	"Mode": "الوضع", "Free For All": "الكل ضد الكل", "FREE FOR ALL": "الكل ضد الكل", "TEAM DEATHMATCH": "مواجهة الفرق", "Friendly bots": "بوتات فريقك", "Enemy bots": "بوتات الخصم",
+	"Normal": "عادي", "Expert": "خبير", "Nightmare": "كابوس", "Bot personalities": "شخصيات البوتات", "Mixed": "منوّعة",
+	"Aggressive": "هجومي", "Defensive": "دفاعي", "Tactical": "تكتيكي", "Cautious": "حذر", "Supportive": "داعم", "Flanker": "التفاف", "Balanced": "متوازن",
+	"Match length (minutes)": "مدة المباراة (دقائق)", "Elimination limit": "حد الإقصاءات", "Respawn time (seconds)": "وقت العودة (ثوانٍ)",
+	"Adapt difficulty to my play": "كيّف الصعوبة مع أدائي", "Friendly fire": "إصابة الزملاء", "Unlimited ultimates (practice)": "قدرات نهائية بلا حد (تدريب)", "Random hero": "بطل عشوائي", "Heroes the bots may use": "الأبطال المسموح للبوتات بها", "%d health": "%d صحة",
+	"YOUR TEAM": "فريقك", "ENEMY TEAM": "فريق الخصم", "VS": "ضد", "First to %d": "الأول إلى %d", "BOT": "بوت", "Use the speech button to call your team: attack, defend, follow or group up.": "استخدم زر الكلام لتوجيه فريقك: هجوم أو دفاع أو متابعة أو تجمّع.",
+	"GET READY": "استعد", "FIGHT!": "قاتل!", "TIME UP": "انتهى الوقت", "MATCH OVER": "انتهت المباراة", "PROTECTED": "محمي", "%d seconds left": "بقي %d ثانية", "%s eliminated": "تم إقصاء %s", "Assist: %s": "مساعدة: %s", "by %s": "بواسطة %s",
+	"Attack!": "هجوم!", "Defend!": "دافعوا!", "Follow Me!": "اتبعوني!", "Group Up!": "تجمّعوا!", "Need Help!": "أحتاج مساعدة!", "Enemy Here!": "عدو هنا!", "Retreat!": "انسحاب!", "Ultimate Ready!": "قدرتي جاهزة!", "Thanks!": "شكرًا!", "Mark spot": "حدّد مكانًا", "Look here!": "انظروا هنا!",
+	"Wait a moment": "انتظر لحظة", "Ultimate not ready": "القدرة النهائية غير جاهزة", "Commands": "الأوامر",
+	"Any time!": "في أي وقت!", "Attacking!": "أهاجم!", "Holding here.": "أثبّت هنا.", "Right behind you.": "أنا خلفك.", "Coming together.": "نتجمّع.", "On my way!": "أنا قادم!", "Checking it out.": "أتفقّد المكان.", "Falling back!": "أنسحب!", "On it.": "حاضر.", "OK": "حسنًا", "I'm in a fight!": "أنا في قتال!",
+	"VICTORY": "فوز", "DEFEAT": "خسارة", "DRAW": "تعادل", "Victory": "فوز", "Defeat": "خسارة", "Draw": "تعادل", "Place %d of %d": "المركز %d من %d", "Summary": "الملخص", "Scoreboard": "لوحة النتائج", "+%d XP   +%d bits": "+%d خبرة   +%d عملة",
+	"Return to Lobby": "العودة إلى الردهة", "Play Again": "العب مرة أخرى", "MVP": "أفضل لاعب", "Most eliminations": "أكثر إقصاءات", "Best damage": "أعلى ضرر", "Best defender": "أفضل مدافع", "Nobody this time": "لا أحد هذه المرة", "YOUR PERFORMANCE": "أداؤك", "Match time %s": "مدة المباراة %s", "Next match level: %s": "مستوى المباراة التالية: %s",
+	"Eliminations": "إقصاءات", "Deaths": "وفيات", "Assists": "مساعدات", "Received": "مُتلقّى", "Blocked": "محجوب", "Healing": "علاج", "Ultimates": "قدرات", "Accuracy": "الدقة", "E": "إقصاء", "D": "وفاة", "A": "مساعدة",
+	"Match history": "سجل المباريات", "No matches yet.": "لا مباريات بعد.", "players": "لاعبين", "Bot debug overlay": "لوحة فحص البوتات",
+	"Team player": "لاعب فريق", "Win 3 matches against bots": "فز بثلاث مباريات ضد البوتات", "Eliminate 15 targets or opponents": "أقصِ 15 هدفًا أو خصمًا",
+	"Version 0.4 – Play VS Bots": "الإصدار 0.4 – العب ضد البوتات", "Offline matches from 1v1 to 5v5 and Free For All against bots that see, hear, take cover and work as a team. Five levels, team commands, scoreboard and match history.": "مباريات بدون إنترنت من 1 ضد 1 حتى 5 ضد 5 والكل ضد الكل، ضد بوتات ترى وتسمع وتحتمي وتعمل كفريق. خمسة مستويات وأوامر للفريق ولوحة نتائج وسجل مباريات.", "Control Point, 5v5.": "نقطة السيطرة، 5 ضد 5.",
 }

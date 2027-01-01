@@ -2,7 +2,8 @@ extends Node
 ## Plays complete matches between bots without a screen and reports what really happened.
 ## SIM="name:mode:teamA:teamB:level:minutes:seeds" entries separated by spaces, for example
 ##   SIM="5v5:tdm:*****:*****:3:4:3 duel:tdm:striker:hawk:3:3:4" godot --headless --fixed-fps 60 --path . res://tests/bot_sim.tscn
-## Teams are hero names joined by commas, or * for a mixed team member.
+## The mode is tdm or ffa; "tdm+ult" gives everybody a full ultimate all the time. The level can differ
+## per team: 3/1. Teams are hero names joined by commas, or * for a mixed team member.
 
 var failures := 0
 
@@ -32,7 +33,8 @@ func _team(text: String) -> Array:
 
 func _match(p: PackedStringArray, rng_seed: int, sum: Dictionary) -> void:
 	var c := MatchConfig.new()
-	c.mode = p[1]
+	c.mode = p[1].trim_suffix("+ult")
+	c.unlimited_ultimate = p[1].ends_with("+ult")
 	var a := _team(p[2])
 	var b := _team(p[3])
 	c.spectate = true

@@ -5,7 +5,7 @@ extends RefCounted
 
 signal replied(hero: Player, text: String) ## a bot answers an order
 
-const COMMANDS := ["attack", "defend", "follow", "group", "help", "enemy", "retreat", "ultimate", "thanks"]
+const COMMANDS := ["attack", "defend", "follow", "group", "help", "enemy", "retreat", "ultimate", "thanks", "ping"]
 const ORDER_TIME := {"attack": 12.0, "defend": 16.0, "follow": 20.0, "group": 10.0, "help": 12.0, "enemy": 12.0, "retreat": 7.0}
 
 var director: AIDirector
@@ -262,7 +262,7 @@ func command(kind: String, point: Vector3) -> int:
 			b.reconsider()
 			n += 1
 			if n <= 2:
-				replied.emit(b.hero, {"attack": "Attacking!", "defend": "Holding here.", "follow": "Right behind you.", "group": "Coming together.", "help": "On my way!", "enemy": "Checking it out.", "retreat": "Falling back!"}.get(kind, "OK"))
+				replied.emit(b.hero, {"attack": "Attacking!", "defend": "Holding here.", "follow": "Right behind you.", "group": "Coming together.", "help": "On my way!", "enemy": "Checking it out.", "retreat": "Falling back!", "ping": "On it."}.get(kind, "OK"))
 		elif busy and n < 2 and b.rng.randf() < 0.4:
 			replied.emit(b.hero, "I'm in a fight!")
 	return n

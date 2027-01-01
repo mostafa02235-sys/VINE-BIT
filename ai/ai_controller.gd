@@ -32,6 +32,8 @@ var cost := 0.0 ## microseconds per decision, smoothed
 var reacquired := 0 ## times a lost enemy was found again by searching
 var _next := 0.0
 var _last_think := 0.0
+var _next_look := 0.0
+var _last_look := 0.0
 var _goal_since := 0.0
 var _alive := false
 var _look := Vector3.INF
@@ -69,6 +71,15 @@ func now() -> float:
 	return director.clock
 
 
+## Eyes work faster than decisions: every tenth of a second, less often far away from the action.
+func look_around() -> void:
+	if now() < _next_look or not hero.health.is_alive():
+		return
+	senses.scan(minf(now() - _last_look, 0.5))
+	_last_look = now()
+	_next_look = now() + 0.1 * rng.randf_range(0.9, 1.1) / director.urgency(self)
+
+
 func due() -> bool:
 	return hero.health.is_alive() and now() >= _next
 
@@ -94,10 +105,8 @@ func _on_damaged(amount: float, from: Vector3) -> void:
 
 # ------------------------------------------------------------------ decisions
 func think() -> void:
-	var elapsed := minf(now() - _last_think, 0.8)
 	_last_think = now()
 	_next = now() + difficulty.think * rng.randf_range(0.85, 1.2) / director.urgency(self)
-	senses.scan(elapsed)
 	threat.update()
 	targets.update()
 	_choose_goal()
@@ -349,7 +358,7 @@ func _do_order() -> void:
 	want_sprint = nav.remaining > 9.0
 	if nav.arrived:
 		_scan_around()
-		if team.order in ["enemy", "attack"]:
+		if team.order in ["enemy", "attack", "ping"]:
 			obeys = false
 	if nav.failed:
 		_new_offset()

@@ -20,7 +20,7 @@ const DEFAULTS := {
 	"shadows": 1, "aa": 1, "render_scale": 0.8, "textures": 1, "characters": 1, "particles": 1, "vegetation": 1, "water": 1,
 	"reflections": 1, "view_distance": 1, "animation_quality": 1, "secondary_motion": true, "bloom": true,
 	"dynamic_resolution": true, "reduced_effects": false, "reduced_flash": false, "cinematic_ultimate": true,
-	"vibration": true, "button_scale": 1.0, "button_opacity": 0.75, "show_fps": false, "perf_overlay": false,
+	"vibration": true, "button_scale": 1.0, "button_opacity": 0.75, "show_fps": false, "perf_overlay": false, "ai_debug": false,
 	"camera_shake": true, "camera_motion": 1.0, "camera_distance": 1.0, "left_shoulder": false,
 	"time_of_day": 1, "language": "", "layout": {},
 }

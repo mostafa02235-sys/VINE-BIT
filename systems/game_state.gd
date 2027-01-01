@@ -5,9 +5,10 @@ signal profile_changed
 
 const PATH := "user://profile.cfg"
 const MISSIONS := [
-	{"id": "elims", "stat": "eliminations", "goal": 15, "title": "Clear the range", "desc": "Eliminate 15 training targets", "bits": 150, "xp": 200},
+	{"id": "elims", "stat": "eliminations", "goal": 15, "title": "Clear the range", "desc": "Eliminate 15 targets or opponents", "bits": 150, "xp": 200},
 	{"id": "hits", "stat": "hits", "goal": 60, "title": "Sharp hands", "desc": "Land 60 hits", "bits": 120, "xp": 150},
 	{"id": "movers", "stat": "moving_eliminations", "goal": 5, "title": "Track and burn", "desc": "Eliminate 5 moving targets", "bits": 200, "xp": 250},
+	{"id": "wins", "stat": "wins", "goal": 3, "title": "Team player", "desc": "Win 3 matches against bots", "bits": 250, "xp": 300},
 ]
 
 var username := "Rookie"
@@ -15,7 +16,7 @@ var level := 1
 var xp := 0
 var bits := 0
 var hero_id := "striker"
-var mode_id := "training"
+var mode_id := "bots"
 var stats := {"eliminations": 0, "moving_eliminations": 0, "hits": 0, "shots": 0, "damage": 0}
 var claimed: Array = []
 var match_config: MatchConfig ## set by PLAY VS BOTS, null in training

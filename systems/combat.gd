@@ -86,6 +86,8 @@ static func line_of_sight(from: Node3D, a: Vector3, b: Vector3) -> bool:
 static func hit(target: Node3D, amount: float, source: Node3D, point: Vector3, opts := {}) -> float:
 	if target == null or not target.health.is_alive() or amount <= 0.0:
 		return 0.0
+	if is_instance_valid(source) and source != target and source.team == target.team and not friendly_fire:
+		return 0.0
 	var from: Vector3 = source.global_position if is_instance_valid(source) else point
 	if not opts.get("crossed_shield", false):
 		for dome: AbsoluteShieldDome in target.get_tree().get_nodes_in_group("domes"):

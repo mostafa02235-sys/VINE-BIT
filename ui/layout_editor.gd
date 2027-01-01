@@ -10,7 +10,7 @@ var _drag := -1
 var _size: HSlider
 var _name: Label
 
-const TITLES := {"attack": "Attack", "jump": "Jump", "crouch": "Crouch", "recharge": "Recharge", "view": "Camera", "ability_0": "Ability 1", "ability_1": "Ability 2", "ability_2": "Ultimate", "sprint": "Sprint", "joystick": "Move stick"}
+const TITLES := {"attack": "Attack", "jump": "Jump", "crouch": "Crouch", "recharge": "Recharge", "view": "Camera", "ability_0": "Ability 1", "ability_1": "Ability 2", "ability_2": "Ultimate", "sprint": "Sprint", "command": "Commands", "joystick": "Move stick"}
 
 
 func _ready() -> void:
@@ -122,7 +122,7 @@ func _draw() -> void:
 		_icons = {"attack": hero.primary.icon, "ability_0": hero.abilities[0].icon, "ability_1": hero.abilities[1].icon, "ability_2": hero.abilities[2].icon, "view": UIKit.icon("camera")}
 		for id: String in ControlLayout.BUTTONS:
 			if id != "joystick" and not _icons.has(id):
-				_icons[id] = UIKit.icon(id)
+				_icons[id] = UIKit.icon("chat" if id == "command" else id)
 	for id: String in ControlLayout.BUTTONS:
 		var p := place(id)
 		var r := ControlLayout.radius_of(id, changes)

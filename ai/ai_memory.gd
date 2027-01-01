@@ -13,6 +13,7 @@ class Track:
 	var error := 0.0 ## metres of uncertainty at that time
 	var visible := false
 	var awareness := 0.0 ## 0..1, at 1 the enemy is recognised
+	var in_sight := false ## a ray reached the enemy at the last look, recognised or not
 	var exposure := 0.0 ## 0..1 share of the body in view
 	var health := 1.0 ## health share at last sight
 	var on_target := 0.0 ## seconds of uninterrupted sight

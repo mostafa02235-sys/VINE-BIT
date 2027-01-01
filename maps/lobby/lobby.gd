@@ -21,6 +21,7 @@ var _news_title: Label
 var _news_text: Label
 var _heroes: HeroMenu
 var _overlay: Control
+var _setup: MatchSetup
 var _gestures: LobbyStage.Gestures
 var _shown_xp := -1
 var _built := false
@@ -80,7 +81,9 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
-		if _heroes:
+		if _setup:
+			_setup.back()
+		elif _heroes:
 			_heroes.close()
 		elif _overlay:
 			_close_overlay()
@@ -223,6 +226,10 @@ func _build_play(p: Control) -> void:
 	tr.name = "Training"
 	tr.pressed.connect(_play.bind("training"))
 	v.add_child(tr)
+	var vs := UIKit.button("Play VS Bots", "friends", false, 24, Vector2(318, 56))
+	vs.name = "PlayBots"
+	vs.pressed.connect(_play.bind("bots"))
+	v.add_child(vs)
 	_mode_label = UIKit.label("", 22, UIKit.MUTED, false, "bold")
 	_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_mode_label)
@@ -326,9 +333,27 @@ func _refresh() -> void:
 
 
 func _play(mode_id: String) -> void:
+	if mode_id == "bots":
+		_open_bots()
+		return
+	GameState.match_config = null
+	GameState.roster = []
 	var m := HeroRegistry.mode(mode_id)
 	if m.available:
 		Router.go(m.scene, m.map, "Hold the attack button and drag to aim while you fire.")
+
+
+func _open_bots() -> void:
+	if _setup:
+		return
+	_close_overlay()
+	_setup = MatchSetup.new()
+	_setup.closed.connect(func() -> void:
+		_setup = null
+		_fill_hero_tag()
+		if stage.visual.hero.id != GameState.hero_id:
+			stage.show_hero(HeroRegistry.hero(GameState.hero_id)))
+	_root.add_child(_setup)
 
 
 # ------------------------------------------------------------ overlays
@@ -503,7 +528,7 @@ func _open_friends() -> void:
 
 func _open_updates() -> void:
 	var v := _overlay_box("GAME UPDATES", 760)
-	for u: Array in [["Version 0.3 – The Visual Update", "New hero models, faces and hair. A rebuilt lobby and VINE ARENA with four times of day. New ultimate effects, Arabic, and graphics settings from Low to Ultra."], ["Version 0.2 – Heroes", "HAWK, NOVA and RAVEN join STRIKER. Every ability and ultimate works. New training stations, robots and a button layout editor."], ["Next", "Online play, team modes and Battle Royale."]]:
+	for u: Array in [["Version 0.4 – Play VS Bots", "Offline matches from 1v1 to 5v5 and Free For All against bots that see, hear, take cover and work as a team. Five levels, team commands, scoreboard and match history."], ["Version 0.3 – The Visual Update", "New hero models, faces and hair. A rebuilt lobby and VINE ARENA with four times of day. New ultimate effects, Arabic, and graphics settings from Low to Ultra."], ["Next", "Control Point, 5v5."]]:
 		var c := _card(v)
 		c.add_child(UIKit.label(u[0], 26, UIKit.GREEN, false, "bold"))
 		c.add_child(_wrap(u[1]))
@@ -522,8 +547,38 @@ func _open_notifications() -> void:
 		_card(v).add_child(_wrap("Nothing new. Finish a mission in the Training Ground and its reward shows up here.", 23))
 
 
+## Last offline matches, newest first.
+func _history(v: Control) -> void:
+	v.add_child(UIKit.label("Match history", 24, UIKit.WHITE, false, "bold"))
+	var all := MatchHistory.load_all()
+	if all.is_empty():
+		v.add_child(UIKit.label("No matches yet.", 20, UIKit.MUTED))
+		return
+	var s := ScrollContainer.new()
+	s.name = "History"
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.custom_minimum_size.y = 216
+	v.add_child(s)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	s.add_child(list)
+	for m: Dictionary in all:
+		var tone: Color = {"victory": UIKit.GREEN, "defeat": UIKit.EMBER}.get(m.outcome, UIKit.GOLD)
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 14)
+		list.add_child(r)
+		r.add_child(MatchUi.portrait(m.hero, 46, tone))
+		var cells := [[Localization.t(String(m.outcome).capitalize()), 104, tone], ["%d : %d" % [m.score[0], m.score[1]], 92, UIKit.WHITE], [Localization.t("Free For All") if m.mode == "ffa" else "%d" % m.players + " " + Localization.t("players"), 130, UIKit.MUTED], [Localization.t(AIDifficulty.NAMES[clampi(int(m.difficulty), 0, 4)]), 110, UIKit.MUTED], ["%d / %d / %d" % [m.eliminations, m.deaths, m.assists], 120, UIKit.WHITE], [String(m.date).replace("T", " "), 150, UIKit.MUTED]]
+		for c: Array in cells:
+			var l := UIKit.label(c[0], 20, c[2], false, "bold")
+			l.custom_minimum_size.x = c[1]
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			r.add_child(l)
+
+
 func _open_profile() -> void:
-	var v := _overlay_box("PROFILE", 640)
+	var v := _overlay_box("PROFILE", 860)
 	var c := _card(v)
 	c.add_child(UIKit.label("Username", 22, UIKit.MUTED))
 	var e := LineEdit.new()
@@ -534,6 +589,7 @@ func _open_profile() -> void:
 	var s: Dictionary = GameState.stats
 	c.add_child(UIKit.label(Localization.f("%d eliminations     %d hits     %d damage", [s.eliminations, s.hits, s.damage]), 22, UIKit.WHITE, false, "bold"))
 	var b := UIKit.button("Save name", "", true, 24, Vector2(200, 56))
+	_history(v)
 	b.pressed.connect(func() -> void:
 		GameState.set_username(e.text)
 		GameState.save_profile()

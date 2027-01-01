@@ -12,6 +12,7 @@ const BUTTONS := {
 	"ability_1": [Vector2(1, 1), Vector2(-298, -190), 43.0],
 	"ability_2": [Vector2(1, 1), Vector2(-290, -326), 58.0],
 	"sprint": [Vector2(0, 1), Vector2(340, -88), 41.0],
+	"command": [Vector2(0, 1), Vector2(330, -196), 34.0],
 	"joystick": [Vector2(0, 1), Vector2(178, -168), 88.0],
 }
 

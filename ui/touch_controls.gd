@@ -5,6 +5,8 @@ extends Control
 
 signal pause_pressed
 signal training_pressed
+signal scores_pressed
+signal command_pressed
 
 const LOOK_BASE := 0.0042 ## radians per UI unit at sensitivity 1
 
@@ -27,6 +29,7 @@ var _joy_origin := Vector2.ZERO
 var _joy := Vector2.ZERO
 var _joy_r := 88.0
 var _look_finger := -1
+var _match := false
 var _sprint_lock := false
 var _crouch := false
 var _safe := Rect2()
@@ -41,7 +44,9 @@ func setup(p: Player) -> void:
 		if id != "joystick":
 			_add(id)
 	_add("pause").icon = UIKit.icon("pause")
-	_add("training").icon = UIKit.icon("settings")
+	_add("training")
+	_by_id.command.icon = UIKit.icon("chat")
+	_by_id.command.tint = UIKit.GOLD
 	for i: String in ["jump", "crouch", "sprint", "recharge"]:
 		_by_id[i].icon = UIKit.icon(i)
 	_by_id.view.icon = UIKit.icon("camera")
@@ -52,6 +57,13 @@ func setup(p: Player) -> void:
 	Settings.changed.connect(func(_key: String) -> void: _layout())
 	resized.connect(_layout)
 	_layout()
+
+
+## A match shows the scoreboard where training has its menu, and adds the command button.
+func set_match(on: bool) -> void:
+	_match = on
+	_by_id.training.icon = UIKit.icon("score" if on else "target")
+	queue_redraw()
 
 
 func _add(id: String) -> Btn:
@@ -139,7 +151,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Q: player.input.press_ability(0)
 			KEY_E: player.input.press_ability(1)
 			KEY_X: player.input.press_ability(2)
-			KEY_T: training_pressed.emit()
+			KEY_T: (scores_pressed if _match else training_pressed).emit()
+			KEY_G: command_pressed.emit()
 			KEY_ESCAPE: pause_pressed.emit()
 
 
@@ -147,6 +160,8 @@ func _touch_down(i: int, p: Vector2) -> void:
 	var best: Btn = null
 	var best_d := INF
 	for b in _btns:
+		if b.id == "command" and not _match:
+			continue
 		var d := b.pos.distance_to(p) / (b.radius * 1.14)
 		if d < 1.0 and d < best_d and b.finger < 0:
 			best = b
@@ -208,7 +223,8 @@ func _press(b: Btn) -> void:
 		"view": player.input.press_view()
 		"sprint": _sprint_lock = not _sprint_lock
 		"pause": pause_pressed.emit()
-		"training": training_pressed.emit()
+		"training": (scores_pressed if _match else training_pressed).emit()
+		"command": command_pressed.emit()
 		_:
 			if b.id.begins_with("ability_"):
 				if not b.ability.can_activate():
@@ -250,6 +266,8 @@ func _draw() -> void:
 	draw_circle(c + _joy.limit_length(1.0) * r * 0.72, r * 0.39, Color(UIKit.GREEN if player.sprinting else UIKit.WHITE, (0.9 if _joy_finger >= 0 else 0.45) * op))
 	for b in _btns:
 		if b.id == "recharge" and not player.abilities.primary is MagazineWeapon:
+			continue
+		if b.id == "command" and not _match:
 			continue
 		if b.ability and b.ability.data.is_ultimate:
 			_draw_ultimate(b, op)

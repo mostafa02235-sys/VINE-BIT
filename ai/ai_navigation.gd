@@ -18,6 +18,8 @@ var _tolerance := 1.0
 var _pending := false
 var _asked := -10.0
 var _still := 0.0
+var _stuck_at := INF ## distance to the goal when the trouble began
+var _stuck_index := 0
 var _progress_at := Vector3.ZERO
 var _check := 0.0
 var _side := 1.0
@@ -156,10 +158,14 @@ func _watch(delta: float, me: Vector3) -> void:
 	_still = _still + _check if moved < 0.22 else 0.0
 	_check = 0.0
 	if _still < 0.45:
-		if moved > 0.5 and _nudge <= 0.0:
+		# only real progress counts: shuffling sideways in front of a wall is still being stuck
+		if stuck_stage > 0 and (local_goal != Vector3.INF or goal == Vector3.INF or flat(goal - me) < _stuck_at - 1.5 or index > _stuck_index + 1):
 			stuck_stage = 0
 		return
 	_still = 0.0
+	if stuck_stage == 0:
+		_stuck_at = flat(goal - me) if goal != Vector3.INF else INF
+		_stuck_index = index
 	stuck_stage += 1
 	if local_goal != Vector3.INF:
 		local_goal = Vector3.INF
@@ -178,12 +184,32 @@ func _watch(delta: float, me: Vector3) -> void:
 			bot.hero.input.press_jump()
 		3:
 			bot.director.stats.rerouted += 1
-			var away := Vector3(bot.rng.randf_range(-1, 1), 0, bot.rng.randf_range(-1, 1)).normalized() * 9.0
-			_request(bot.director.snap(me + away))
+			_request(_detour(me))
 		_:
 			bot.director.stats.gave_up += 1
 			failed = true
 			stuck_stage = 0
+
+
+## Something stands on the route that the navigation mesh does not know (a barrier, a parked drone):
+## look left and right for a spot from which the way ahead is open again.
+func _detour(me: Vector3) -> Vector3:
+	var ahead := goal - me
+	if index < path.size():
+		ahead = path[index] - me
+	ahead.y = 0
+	ahead = ahead.normalized()
+	var first := 1.0 if bot.rng.randf() < 0.5 else -1.0
+	for reach: float in [5.0, 9.0, 14.0]:
+		for side: float in [first, -first]:
+			var p := bot.director.snap(me - ahead * 1.0 + ahead.cross(Vector3.UP) * side * reach)
+			if flat(p - me) < reach * 0.6 or absf(p.y - me.y) > 2.0:
+				continue
+			var eye := Vector3.UP * 0.9
+			if bot.director.clear_line(me + eye, p + eye) and bot.director.clear_line(p + eye, p + eye + ahead * 6.0):
+				return p
+	var any := Vector3(bot.rng.randf_range(-1, 1), 0, bot.rng.randf_range(-1, 1)).normalized() * 9.0
+	return bot.director.snap(me + any)
 
 
 ## Steering away from other heroes: team-mates always, enemies only when almost touching.

@@ -53,7 +53,7 @@ func solution(t: AIMemory.Track) -> Vector3:
 
 
 func at_point(p: Vector3) -> void:
-	var rig := bot.hero.rig as BotRig
+	var rig := bot.hero.rig
 	var d := p - rig.eye()
 	if d.length() > 0.3:
 		goal_yaw = atan2(-d.x, -d.z)

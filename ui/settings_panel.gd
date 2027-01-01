@@ -45,6 +45,7 @@ const PAGES := [
 		["Edit button layout", "layout", "layout"],
 		["Vibration", "vibration", "toggle"],
 		["Sound effects volume", "sfx_volume", "slider", 0.0, 1.0, 0.05, "%d%%", 100.0],
+		["Bot debug overlay", "ai_debug", "toggle"],
 	]],
 	["Comfort", [
 		["Reduced effects", "reduced_effects", "toggle"],

@@ -222,6 +222,8 @@ static func fit_safe_area(c: Control, pad := 22.0) -> void:
 
 static func pop_in(c: Control, from := Vector2(0, 30), delay := 0.0) -> void:
 	c.modulate.a = 0.0
+	if not c.is_inside_tree():
+		await c.tree_entered
 	# containers settle their size first; moving them earlier would break their growth direction
 	for i in 2:
 		await c.get_tree().process_frame

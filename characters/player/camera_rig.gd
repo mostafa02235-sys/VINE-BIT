@@ -165,6 +165,11 @@ func _sweep(from: Vector3, motion: Vector3) -> Vector3:
 	return motion * r[0] if r.size() > 0 else motion
 
 
+## Where the hero looks from. Lets an AIController take over a hero that a person was playing.
+func eye() -> Vector3:
+	return _player.global_position + Vector3.UP * _player.eye_height()
+
+
 ## World point under the crosshair.
 func aim_point() -> Vector3:
 	var origin := camera.global_position

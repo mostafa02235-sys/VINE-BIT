@@ -38,6 +38,10 @@ var _total := 0
 var _hits0 := 0
 var _damage0 := 0
 var _ult_was_ready := false
+var match_hud: MatchHud ## null in training
+var _practice_row: Control
+var _status: Control
+var _dead_by: Label
 
 
 func setup(p: Player) -> void:
@@ -80,8 +84,38 @@ func setup(p: Player) -> void:
 	_bind_hero()
 
 
-func start_match(_g: MatchGame) -> void:
-	pass
+## PLAY VS BOTS: the match screen joins, everything that belongs to practice leaves.
+func start_match(g: MatchGame) -> void:
+	_practice_row.visible = false
+	controls.set_match(true)
+	match_hud = MatchHud.new()
+	_root.add_child(match_hud)
+	_root.move_child(match_hud, _safe.get_index() + 1)
+	match_hud.setup(self, g)
+	controls.scores_pressed.connect(match_hud.toggle_board)
+	controls.command_pressed.connect(match_hud.toggle_wheel)
+	var dbg := AIDebug.new()
+	_root.add_child(dbg)
+	dbg.setup(g)
+
+
+func end_match() -> void:
+	_dead.visible = false
+	controls.release_all()
+	controls.enabled = false
+	controls.visible = false
+	_status.visible = false
+	_reticle.visible = false
+
+
+func toast(text: String) -> void:
+	_toast.text = text
+	_toast.add_theme_color_override("font_color", Combat.COLOR_ELIM.lightened(0.25))
+	_toast_tw = _show(_toast, _toast_tw, 0.9)
+
+
+func set_killer(who: String) -> void:
+	_dead_by.text = Localization.f("by %s", who) if who != "" else ""
 
 
 func _on_setting(k: String) -> void:
@@ -112,6 +146,7 @@ func _build_status() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	_safe.add_child(row)
+	_status = row
 	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -184,9 +219,17 @@ func _build_score() -> void:
 	_acc = UIKit.label("", 22, UIKit.MUTED)
 	_fps = UIKit.label("", 22, UIKit.GOLD, false, "bold")
 	_fps.visible = Settings.get_value("show_fps")
-	for l: Label in [_score, _dmg, _acc, _fps]:
+	var both := HBoxContainer.new()
+	both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	both.add_theme_constant_override("separation", 22)
+	_safe.remove_child(row)
+	_safe.add_child(both)
+	both.add_child(row)
+	both.add_child(_fps)
+	_practice_row = row
+	for l: Label in [_score, _dmg, _acc]:
 		row.add_child(l)
-	for l: Label in row.get_children():
+	for l: Label in row.get_children() + [_fps]:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_outline(l)
 	_feed = VBoxContainer.new()
@@ -212,6 +255,9 @@ func _build_dead() -> void:
 	var t := UIKit.label("ELIMINATED", 84, UIKit.EMBER, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
+	_dead_by = UIKit.label("", 30, UIKit.WHITE, false, "bold")
+	_dead_by.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_dead_by)
 	_dead_label = UIKit.label("", 28)
 	_dead_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_dead_label)
@@ -368,6 +414,7 @@ func _refresh_chips() -> void:
 
 
 func show_eliminated(time: float) -> void:
+	_dead_by.text = ""
 	_dead_left = time
 	_dead.visible = true
 	controls.release_all()
@@ -433,7 +480,7 @@ func _notification(what: int) -> void:
 
 
 func set_paused(on: bool) -> void:
-	if Router.busy or on == (_pause != null):
+	if Router.busy or on == (_pause != null) or (match_hud and match_hud.game.phase == MatchGame.Phase.OVER):
 		return
 	get_tree().paused = on
 	controls.release_all()
@@ -443,12 +490,15 @@ func set_paused(on: bool) -> void:
 		GameState.save_profile()
 		return
 	var m := PauseMenu.new()
+	m.in_match = match_hud != null
 	m.resume.connect(set_paused.bind(false))
 	m.respawn.connect(func() -> void:
 		set_paused(false)
 		if player.health.is_alive():
 			player.respawn())
 	m.leave.connect(func() -> void:
+		GameState.match_config = null
+		GameState.roster = []
 		GameState.save_profile()
 		Router.go(Router.LOBBY, "LOBBY", "Heading back"))
 	_open(m)
@@ -693,6 +743,7 @@ class PauseMenu:
 	signal resume
 	signal respawn
 	signal leave
+	var in_match := false
 
 	func _ready() -> void:
 		color = Color(0.028, 0.034, 0.048, 0.80)
@@ -709,6 +760,8 @@ class PauseMenu:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(t)
 		for b: Array in [["Resume", "play", true, resume], ["Settings", "settings", false, null], ["Respawn", "recharge", false, respawn], ["Return to lobby", "home", false, leave]]:
+			if in_match and b[0] == "Respawn":
+				continue # no free teleport in a match
 			var btn := UIKit.button(b[0], b[1], b[2], 28, Vector2(360, 66))
 			btn.name = String(b[0]).to_pascal_case()
 			v.add_child(btn)

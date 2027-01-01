@@ -148,6 +148,7 @@ func _lobby() -> void:
 	Settings.set_value("fov", fov0)
 	await tap(ui("Done").get_global_rect().get_center())
 	await wait(0.2)
+	GameState.mode_id = "training"
 	await tap(ui("Play").get_global_rect().get_center())
 	check(await wait_scene("VineArena"), "PLAY enters the Training Ground")
 
