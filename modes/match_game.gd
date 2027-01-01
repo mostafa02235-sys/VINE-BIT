@@ -30,6 +30,7 @@ var result := {}
 var _protected := {} ## hero -> seconds left
 var _count := 0.0
 var _shown := -1
+var _closing := false ## the winning elimination has happened
 var _lod := 0.0
 var _slots := {}
 
@@ -170,14 +171,16 @@ func is_protected(h: Player) -> bool:
 
 
 func _on_eliminated(k: MatchStats.Entry, v: MatchStats.Entry, helpers: Array) -> void:
-	if phase != Phase.ACTIVE:
+	if phase != Phase.ACTIVE or _closing:
 		return
 	if k and k.team != v.team:
 		scores[k.team] += 1
 	eliminated.emit(k, v, helpers)
 	score_changed.emit()
 	if k and k.team != v.team and scores[k.team] >= config.limit:
-		_finish()
+		# after the running hit: ending the match cancels abilities, and one of them is striking right now
+		_closing = true
+		_finish.call_deferred()
 
 
 func leader() -> int:
@@ -202,6 +205,8 @@ func rival_score(team: int) -> int:
 
 
 func _finish() -> void:
+	if phase == Phase.OVER:
+		return
 	phase = Phase.OVER
 	_freeze(true)
 	for h in heroes:

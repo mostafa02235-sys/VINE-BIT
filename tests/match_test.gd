@@ -14,7 +14,7 @@ func _run() -> void:
 	GameState.mode_id = "bots"
 	await get_tree().process_frame
 	_data()
-	for s: Callable in [_menus, _match_flow, _senses, _rules, _commands, _routes, _ending, _again, _ffa, _spawns]:
+	for s: Callable in [_menus, _match_flow, _senses, _rules, _commands, _routes, _ending, _again, _last_hit, _ffa, _spawns]:
 		await s.call()
 	GameState.match_setup = kept.setup
 	GameState.hero_id = kept.hero
@@ -380,6 +380,33 @@ func _again() -> void:
 	await press("Training")
 	check(await wait_scene("VineArena") and scene().training != null and scene().game == null, "the Training Ground still works")
 	check(not Combat.mixed and not Combat.friendly_fire, "with its own rules")
+
+
+## The winning elimination comes from an ability that is still running.
+func _last_hit() -> void:
+	print("--- last hit")
+	var c := MatchConfig.new()
+	c.friends = 0
+	c.enemies = 1
+	c.limit = 1
+	GameState.hero_id = "raven"
+	GameState.match_config = c
+	GameState.roster = MatchRoster.build(c)
+	await _load_scene(Router.ARENA)
+	g = scene().game
+	await until(func() -> bool: return g.phase == MatchGame.Phase.ACTIVE, 15.0)
+	var e: Player = g.director.bots[0].hero
+	e.process_mode = Node.PROCESS_MODE_DISABLED
+	g.player.global_position = g.director.snap(Vector3(0, 0, 50)) + Vector3.UP * 0.1
+	e.global_position = g.director.snap(Vector3(0, 0, 42)) + Vector3.UP * 0.1
+	g.player.rig.yaw = 0.0
+	g.player.rig.pitch = 0.0
+	await physics(20)
+	e.health.invulnerable = false
+	e.health.health = 40.0
+	check(g.player.abilities.slots[0].try_activate(), "RAVEN rushes at the last enemy")
+	check(await until(func() -> bool: return g.phase == MatchGame.Phase.OVER, 3.0), "and the match ends with that hit")
+	check(g.scores[0] == 1 and g.player.abilities.slots.all(func(a: Ability) -> bool: return not a.active), "every ability stops cleanly")
 
 
 func _ffa() -> void:

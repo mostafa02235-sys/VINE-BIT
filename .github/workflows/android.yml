@@ -126,13 +126,11 @@ jobs:
           sed -i 's/^exclude_filter=.*/exclude_filter=""/' export_presets.cfg
           timeout 600 ~/godot/godot --headless --path . --export-pack Android /tmp/exported.zip > /tmp/pack.log 2>&1
           mkdir -p /tmp/empty && cd /tmp/empty
-          timeout 900 ~/godot/godot --headless --main-pack /tmp/exported.zip --fixed-fps 60 res://tests/hero_test.tscn > exported.log 2>&1
-          code=$?
+          timeout 900 ~/godot/godot --headless --main-pack /tmp/exported.zip --fixed-fps 60 res://tests/hero_test.tscn > exported.log 2>&1 && code=0 || code=$?
           grep -E "FAIL|RESULT|SCRIPT ERROR" exported.log || true
           if grep -q "SCRIPT ERROR" exported.log; then echo "::error::Script error with exported data"; exit 1; fi
           [ $code -eq 0 ] || exit $code
-          timeout 900 ~/godot/godot --headless --main-pack /tmp/exported.zip --fixed-fps 60 res://tests/match_test.tscn > exported2.log 2>&1
-          code=$?
+          timeout 900 ~/godot/godot --headless --main-pack /tmp/exported.zip --fixed-fps 60 res://tests/match_test.tscn > exported2.log 2>&1 && code=0 || code=$?
           grep -E "FAIL|RESULT|SCRIPT ERROR" exported2.log || true
           if grep -q "SCRIPT ERROR" exported2.log; then echo "::error::Script error with exported data"; exit 1; fi
           exit $code

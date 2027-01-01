@@ -39,13 +39,14 @@ func _tick_active(_delta: float) -> void:
 	if not is_instance_valid(_target) or not _target.health.is_alive():
 		cancel()
 		return
-	var to: Vector3 = _target.center() - player.center()
+	var at: Vector3 = _target.center()
+	var to := at - player.center()
 	var flat := Vector3(to.x, 0, to.z)
 	if flat.length() <= 1.5 + float(_target.body_radius):
 		_done = true
-		Combat.hit(_target, param("damage", 100.0), player, _target.center())
-		Effects.instance.burst(_target.center(), Color(0.65, 0.25, 1.0), 1.7)
-		Sfx.play_at("blade_hit", _target.center(), 3)
+		Combat.hit(_target, param("damage", 100.0), player, at)
+		Effects.instance.burst(at, Color(0.65, 0.25, 1.0), 1.7)
+		Sfx.play_at("blade_hit", at, 3)
 		player.rig.add_shake(0.6)
 		cancel()
 		return

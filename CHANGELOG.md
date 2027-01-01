@@ -28,6 +28,7 @@
 **Fixed while testing**
 - Bots could recognise an enemy faster than their level allows when an enemy stepped into view between two looks.
 - Bots shuffled for ever in front of an obstacle that the navigation does not know; they now find a way round it.
+- Winning the match with RAVEN's Blade Rush ended the match in the middle of the strike and caused a script error.
 
 ## 0.3.0 – Phase 3: The Visual Update
 

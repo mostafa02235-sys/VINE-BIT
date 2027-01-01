@@ -216,7 +216,7 @@ func hop_helps(hero: Player, dir: Vector3) -> bool:
 
 
 # ------------------------------------------------------------------ route searches, a few per tick
-func request_path(b: AIController, from: Vector3, to: Vector3, via := Vector3.INF) -> void:
+func request_path(b: AIController, from: Vector3, to: Vector3, via: Array[Vector3] = []) -> void:
 	for q: Array in _queue:
 		if q[0] == b:
 			q[1] = from
@@ -235,13 +235,15 @@ func _serve_paths() -> void:
 		stats.paths += 1
 		var flags: Array[bool] = []
 		var pts := PackedVector3Array()
-		if q[3] != Vector3.INF:
-			pts = find_path(q[1], q[3], flags)
-			if pts.size() > 1:
-				var rest_flags: Array[bool] = []
-				var rest := find_path(pts[-1], q[2], rest_flags)
-				pts.append_array(rest)
-				flags.append_array(rest_flags)
+		if not (q[3] as Array).is_empty():
+			var at: Vector3 = q[1]
+			for stop: Vector3 in q[3] + [q[2]]:
+				var part_flags: Array[bool] = []
+				var part := find_path(at, stop, part_flags)
+				if part.size() > 1:
+					pts.append_array(part)
+					flags.append_array(part_flags)
+					at = part[-1]
 		if pts.size() < 2:
 			flags.clear()
 			pts = find_path(q[1], q[2], flags)

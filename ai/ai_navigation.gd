@@ -20,6 +20,7 @@ var _asked := -10.0
 var _still := 0.0
 var _stuck_at := INF ## distance to the goal when the trouble began
 var _stuck_index := 0
+var _detour_side := 1.0
 var _progress_at := Vector3.ZERO
 var _check := 0.0
 var _side := 1.0
@@ -62,7 +63,7 @@ func step_to(p: Vector3) -> void:
 	local_goal = p
 
 
-func _request(via := Vector3.INF) -> void:
+func _request(via: Array[Vector3] = []) -> void:
 	_pending = true
 	_asked = bot.now()
 	bot.director.request_path(bot, bot.hero.global_position, goal, via)
@@ -81,6 +82,7 @@ func set_path(points: PackedVector3Array, link_flags: Array[bool]) -> void:
 	path = points
 	links = link_flags
 	index = 1
+	_stuck_index = 0 # corners of the new route count as progress
 	_linking = Vector3.INF
 	_still = 0.0
 	_progress_at = bot.hero.global_position
@@ -182,7 +184,7 @@ func _watch(delta: float, me: Vector3) -> void:
 			_side = -_side
 			_nudge = 0.6
 			bot.hero.input.press_jump()
-		3:
+		3, 4:
 			bot.director.stats.rerouted += 1
 			_request(_detour(me))
 		_:
@@ -193,23 +195,26 @@ func _watch(delta: float, me: Vector3) -> void:
 
 ## Something stands on the route that the navigation mesh does not know (a barrier, a parked drone):
 ## look left and right for a spot from which the way ahead is open again.
-func _detour(me: Vector3) -> Vector3:
+func _detour(me: Vector3) -> Array[Vector3]:
 	var ahead := goal - me
 	if index < path.size():
 		ahead = path[index] - me
 	ahead.y = 0
 	ahead = ahead.normalized()
-	var first := 1.0 if bot.rng.randf() < 0.5 else -1.0
+	# second try: the other side
+	var first := _detour_side if stuck_stage == 3 else -_detour_side
 	for reach: float in [5.0, 9.0, 14.0]:
 		for side: float in [first, -first]:
 			var p := bot.director.snap(me - ahead * 1.0 + ahead.cross(Vector3.UP) * side * reach)
 			if flat(p - me) < reach * 0.6 or absf(p.y - me.y) > 2.0:
 				continue
 			var eye := Vector3.UP * 0.9
-			if bot.director.clear_line(me + eye, p + eye) and bot.director.clear_line(p + eye, p + eye + ahead * 6.0):
-				return p
+			var inner := p - ahead.cross(Vector3.UP) * side * 0.6
+			if bot.director.clear_line(me + eye, p + eye) and bot.director.clear_line(p + eye, p + eye + ahead * 6.0) and bot.director.clear_line(inner + eye, inner + eye + ahead * 6.0):
+				# past the obstacle first, then on to the goal
+				return [p, bot.director.snap(p + ahead * 5.0)]
 	var any := Vector3(bot.rng.randf_range(-1, 1), 0, bot.rng.randf_range(-1, 1)).normalized() * 9.0
-	return bot.director.snap(me + any)
+	return [bot.director.snap(me + any)]
 
 
 ## Steering away from other heroes: team-mates always, enemies only when almost touching.
