@@ -52,6 +52,9 @@ Above Hard the difference between bots is small; in the aiming test most weapons
 | HAWK | 0.73 | 530–652 | 11–22% |
 | STRIKER | 0.67 | 631–787 | 19–22% |
 
+Same line-up on both sides, 14 matches on Hard: 6 : 8 wins, 367 : 385 eliminations, so neither side of the map or team slot
+is favoured.
+
 Duels on Hard, three matches per side: HAWK beat STRIKER 5 of 6, RAVEN beat NOVA 5 of 6.
 
 **Balance problems found, statistics not changed**

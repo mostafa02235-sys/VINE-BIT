@@ -26,10 +26,11 @@ scene Lobby 60; sleep 12
 adb shell input tap 1375 650                 # PLAY opens the match options
 sleep 6; adb shell input tap 1400 46         # CHOOSE HERO
 sleep 6; adb shell input tap 1400 46         # START MATCH, the team introduction follows
-scene VineArena 420; sleep 25               # countdown
-adb shell input swipe 196 540 196 440 6000   # move forward
+scene VineArena 420
+for i in $(seq 1 90); do log | grep -q "phase 2" && break; sleep 2; done # the countdown runs in slow motion here
+adb shell input swipe 196 540 196 440 15000   # move forward
 sleep 6
-adb shell input swipe 1370 545 1372 545 9000 # hold attack
+adb shell input swipe 1370 545 1372 545 12000 # hold attack
 sleep 8
 adb shell input tap 330 510                  # team commands
 sleep 4; adb shell input tap 800 360          # mark the spot

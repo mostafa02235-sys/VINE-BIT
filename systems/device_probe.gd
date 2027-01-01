@@ -9,6 +9,7 @@ var _n := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Settings.use_preset(0)
+	Settings.set_value("render_scale", 0.5) # no GPU in the emulator: fewer pixels, more frames
 	while true:
 		await get_tree().create_timer(4.0, true, false, true).timeout
 		await RenderingServer.frame_post_draw
@@ -32,5 +33,5 @@ func _rss() -> int:
 	while f and not f.eof_reached():
 		var l := f.get_line()
 		if l.begins_with("VmRSS"):
-			return int(l)
+			return l.get_slice(":", 1).strip_edges().to_int()
 	return 0
