@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the emulator build, starts it from the launcher, enters the arena, moves and shoots.
+# Installs the emulator build, starts it from the launcher, opens PLAY VS BOTS, plays in a 5v5 match, moves and shoots.
 # Judged on what the game reports and on frames it rendered on Android (see systems/device_probe.gd).
 set -u
 APK=$1; P=com.vinebit.game; fails=0
@@ -17,12 +17,17 @@ adb logcat -G 4M; adb logcat -c
 adb install -r "$APK" || exit 1
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 || exit 1
 scene Lobby 120; sleep 12
-adb shell input tap 1375 650                 # PLAY
-scene VineArena 420; sleep 12
+adb shell input tap 1375 650                 # PLAY opens the match options
+sleep 6; adb shell input tap 1400 46         # CHOOSE HERO
+sleep 6; adb shell input tap 1400 46         # START MATCH, the team introduction follows
+scene VineArena 420; sleep 25               # countdown
 adb shell input swipe 196 540 196 440 6000   # move forward
 sleep 6
 adb shell input swipe 1370 545 1372 545 9000 # hold attack
 sleep 8
+adb shell input tap 330 510                  # team commands
+sleep 4; adb shell input tap 800 360          # mark the spot
+sleep 45                                     # let the match run: memory and bots over time
 adb shell pidof $P > /dev/null && ok "app still running" || bad "app stopped"
 adb logcat -d > device/logcat.txt
 grep "\[vinebit\]" device/logcat.txt | cut -c32-
@@ -42,8 +47,12 @@ log = open("device/logcat.txt", errors="ignore").read()
 arena = re.findall(r"scene VineArena .*?pos \((.*?)\) ammo (\d+)", log)
 z = [float(p.split(",")[2]) for p, _ in arena]; ammo = [int(a) for _, a in arena]
 moved = bool(z) and max(z) - min(z) > 1; shot = bool(ammo) and min(ammo) < 10
+bots = re.findall(r"bots (\d+) moving (\d+) score (\d+):(\d+) phase (\d) .*?rss (\d+)", log)
+met = bool(bots) and any(int(b[0]) == 9 and int(b[1]) >= 3 and b[4] == "2" for b in bots)
+print(("PASS" if met else "FAIL") + "  nine bots play on Android")
+if bots: print("memory MB over time:", [round(int(b[5]) / 1024) for b in bots][:: max(1, len(bots) // 10)], "last score %s:%s" % bots[-1][2:4])
 print(("PASS" if moved else "FAIL") + "  touch joystick moves the hero"); print(("PASS" if shot else "FAIL") + "  touch attack button fires")
-sys.exit(0 if good >= 4 and moved and shot else 1)
+sys.exit(0 if good >= 4 and moved and shot and met else 1)
 PY
 grep -qE "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal" device/logcat.txt && bad "errors in the log"
 echo "DEVICE RESULT  $fails failed"; exit $((fails > 0))

@@ -19,4 +19,18 @@ func _ready() -> void:
 		var info := ""
 		if s and "player" in s and s.player:
 			info = "pos %s ammo %d hero %s ultimate %d eliminations %d" % [s.player.global_position.snapped(Vector3.ONE * 0.1), int(s.player.abilities.primary.get("ammo")) if "ammo" in s.player.abilities.primary else -1, s.player.hero.id, int(s.player.ultimate.percent), s.eliminations]
+		var g: MatchGame = s.get("game") if s else null
+		if g:
+			var moving := g.director.bots.filter(func(b: AIController) -> bool: return b.hero.velocity.length() > 1.0).size()
+			info += " bots %d moving %d score %d:%d phase %d left %d ai %.2f ms rss %d" % [g.director.bots.size(), moving, g.scores.get(0, 0), g.rival_score(0), g.phase, int(g.time_left), g.director.average_ms(), _rss()]
 		print("[vinebit] frame %d scene %s fps %d %s" % [_n, s.name if s else "-", Engine.get_frames_per_second(), info])
+
+
+## Resident memory in KB, as Android counts it.
+func _rss() -> int:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	while f and not f.eof_reached():
+		var l := f.get_line()
+		if l.begins_with("VmRSS"):
+			return int(l)
+	return 0

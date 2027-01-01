@@ -8,6 +8,8 @@ var tree := AIBehaviorTree.new()
 var spot: AICoverSystem.Spot
 var hiding := false
 var firing := false
+var _swinging := 0.0
+var _rest_until := 0.0
 var _phase_until := 0.0
 var _wants_cover := false
 var _cover_roll := -10.0
@@ -279,6 +281,7 @@ func fire(delta: float) -> void:
 				firing = true
 			elif bot.strategy.ranges().y > 5.0 and t.visible and dist < 55.0 and bot.aim.off < tolerance * 2.0:
 				firing = true # energy blades
+			firing = firing and _swing_rhythm(delta)
 		_:
 			if recent and bot.aim.off < tolerance and dist < bot.strategy.ranges().z * 1.3:
 				firing = true
@@ -287,6 +290,18 @@ func fire(delta: float) -> void:
 	if shielded or not _lane_clear(dist):
 		firing = false
 	input.fire = firing
+
+
+## Nobody swings without a break: beginners stop after a combo and look what happened, experts hardly pause.
+func _swing_rhythm(delta: float) -> bool:
+	var skill := bot.difficulty.level / 4.0
+	if bot.now() < _rest_until:
+		return false
+	_swinging += delta
+	if _swinging > lerpf(0.9, 3.2, skill):
+		_swinging = 0.0
+		_rest_until = bot.now() + lerpf(1.3, 0.15, sqrt(skill)) * bot.rng.randf_range(0.7, 1.3)
+	return true
 
 
 func _bow(t: AIMemory.Track, dist: float, tolerance: float, shielded: bool, delta: float) -> void:

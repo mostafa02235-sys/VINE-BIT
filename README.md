@@ -1,8 +1,9 @@
 # VINE BIT
 
 An original 3D hero shooter and battle royale for Android, built with Godot 4 and GDScript.
-Version **0.3.0** (The Visual Update) plays offline in English and Arabic: 3D lobby, four complete heroes, the VINE ARENA
-with four times of day and a training ground with robots. Style guide: [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md).
+Version **0.4.0** plays offline in English and Arabic: matches against bots from 1v1 to 5v5 and Free For All, a 3D lobby,
+four complete heroes, the VINE ARENA with four times of day, and a training ground with robots.
+How the bots work and what was measured: [docs/AI.md](docs/AI.md). Style guide: [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md).
 
 | Hero | Role | Health | Primary | Abilities | Ultimate |
 |---|---|---|---|---|---|
@@ -14,7 +15,7 @@ with four times of day and a training ground with robots. Style guide: [docs/ART
 ## Get the APK
 
 1. Open the **Actions** tab and pick the newest green **Build Android APK** run (sign in to GitHub first).
-2. Under **Artifacts**, download `VINE-BIT-v0.3.0.apk`.
+2. Under **Artifacts**, download `VINE-BIT-v0.4.0.apk`.
 3. Open it on your phone and allow installs from that source.
 
 Package: `com.vinebit.game` · Android 7.0 or newer · landscape · debug-signed.
@@ -31,7 +32,9 @@ Package: `com.vinebit.game` · Android 7.0 or newer · landscape · debug-signed
 | Slide | Crouch while sprinting | C |
 | First / third person | Eye button | V |
 | Abilities, ultimate | Round buttons beside attack | Q, E, X |
-| Training options | Target button, top right | T |
+| Training options (training only) | Target button, top right | T |
+| Scoreboard (match only) | Bars button, top right | T |
+| Team commands (match only) | Speech button, then a slice; the middle marks a spot | G |
 
 ## Project layout
 
@@ -40,6 +43,8 @@ Package: `com.vinebit.game` · Android 7.0 or newer · landscape · debug-signed
 | `scenes/` | Startup, lobby and arena entry scenes |
 | `systems/` | Profile, scene loading, audio, health, pooling, input, hero registry |
 | `settings/` | Settings autoload and quality presets |
+| `ai/` | Bots: senses, memory, aim, navigation, cover, tactics, team play, one strategy per hero |
+| `modes/` | Match rules, line-ups, spawns, statistics, history, adaptive level |
 | `abilities/` | Ability base class, ability system, every primary, ability, passive and ultimate |
 | `characters/` | Hero model, animation tree, player controller, cameras, hero data |
 | `maps/` | Lobby stage, VINE ARENA builder and layout, training targets |
@@ -63,11 +68,14 @@ Open the folder in Godot 4.6.3. The automated playthrough drives the real game w
 godot --headless --path . res://tests/smoke_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/hero_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/visual_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/match_test.tscn
+SIM="5v5:tdm:*****:*****:2:3:2" godot --headless --path . --fixed-fps 60 res://tests/bot_sim.tscn
 ```
 
 `hero_test` checks each hero's numbers, abilities, passive, ultimate, switching and clean-up. `visual_test`
-checks models, faces, cameras, every graphics option, times of day, Arabic and repeated scene changes. Every push to
-`main` runs all three, exports the APK, verifies its signature and package ID, then installs a
+checks models, faces, cameras, every graphics option, times of day, Arabic and repeated scene changes. `match_test` goes from the
+lobby through a 5v5 match, commands, respawn, results and a second match, and checks that bots only know what they saw or
+heard. `bot_sim` plays whole matches between bots and prints what happened. Every push to `main` runs all five, exports the APK, verifies its signature and package ID, then installs a
 test build on an Android emulator, starts it, moves and shoots by touch, and saves the rendered frames.
 
 ## Known issues
@@ -78,7 +86,10 @@ test build on an Android emulator, starts it, moves and shoots by touch, and sav
 - Android frame pacing is switched off (`project.godot`): with it on, the game froze in the emulator.
 - Scene assets load on the main thread on purpose (`systems/scene_assets.gd`): threaded loading froze Vulkan.
 - The worker pool is fixed at eight threads (`project.godot`): with two, Godot 4.6 can lock up while compiling hero shaders.
-- NOVA's shield protects teammates in the rules and in the tests, but there are no teammates to play with yet (offline).
+- Balance between bots: RAVEN gets the most eliminations and HAWK the fewest at every level (numbers in `docs/AI.md`).
+  Hero statistics were left alone on purpose; a balance pass should follow real matches between people.
+- Matches run on VINE ARENA only. Control Point, online play and Battle Royale do not exist yet.
+- After changing the map run `godot --headless --path . res://tools/bake_navigation.tscn`; a test fails if this is forgotten.
 - Strafing turns the hips over the forward run; there are no dedicated strafe clips yet.
 - Heroes are complete rebuilds on public-domain bodies; clothing is a skinned mesh plus spring bones, not cloth simulation.
 - Sword and bow hands follow the animation; there is no separate hand IK.

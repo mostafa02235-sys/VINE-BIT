@@ -5,7 +5,7 @@ config_version=5
 
 config/name="VINE BIT"
 config/description="Hero shooter / battle royale. Four heroes, abilities and the VINE ARENA training ground."
-config/version="0.3.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/startup.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 boot_splash/bg_color=Color(0.015, 0.03, 0.022, 1)

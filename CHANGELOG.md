@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.4.0 – Phase 4: Play VS Bots
+
+**Matches**
+- New mode PLAY VS BOTS in the lobby: 1v1, 2v2, 3v3, 4v4, 5v5 and Free For All on VINE ARENA, completely offline.
+- Options: number of friendly and enemy bots, five levels, personalities, allowed heroes, random hero, length, elimination
+  limit, respawn time, time of day, friendly fire, unlimited ultimates for practice. They are remembered.
+- Team introduction, countdown, protected respawns away from enemies, live scoreboard, kill feed, animated results with
+  MVP and awards, Play Again, and a history of the last 30 matches in the profile.
+- Team commands: nine calls plus a marker on the spot under the crosshair. Bots answer and act on them.
+- Optional adaptive level that follows your form between matches, at most one level up or down.
+
+**Bots**
+- They play the same heroes with the same health, damage, cooldowns and ultimate charge as you.
+- They see with a limited view and a reaction time, hear steps, shots and abilities, remember and forget.
+- They aim like people: turn at a limited speed, lead moving targets, and miss at every level.
+- They use stairs, roofs, bridges, jumps and drops, get themselves unstuck, take cover, peek, reload behind cover, retreat,
+  flank, search and help each other. Each hero has its own way to fight and its own rules for the ultimate.
+- 120 original names, each with a generated emblem and a BOT badge. Seven personalities.
+- Debug overlay (Settings > Controls), off by default.
+
+**Changed**
+- Damage rules know teams: no friendly fire unless it is switched on, shields protect their team.
+- Other heroes' steps, shots and abilities are heard from where they are.
+- Distant heroes use simpler animation. The PLAY button opens the last mode used.
+
+**Fixed while testing**
+- Bots could recognise an enemy faster than their level allows when an enemy stepped into view between two looks.
+- Bots shuffled for ever in front of an obstacle that the navigation does not know; they now find a way round it.
+
 ## 0.3.0 – Phase 3: The Visual Update
 
 **Heroes**

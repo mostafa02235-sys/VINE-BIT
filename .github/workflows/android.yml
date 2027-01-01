@@ -18,7 +18,7 @@ env:
 
 jobs:
   build:
-    name: Test and export VINE-BIT-v0.3.0.apk
+    name: Test and export VINE-BIT-v0.4.0.apk
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -99,6 +99,25 @@ jobs:
           { echo "### Visual update tests"; grep "^RESULT" visual.log; } >> "$GITHUB_STEP_SUMMARY" || true
           exit $code
 
+      - name: Play a match against bots from the lobby (headless)
+        run: |
+          set -uo pipefail
+          timeout 900 ~/godot/godot --headless --path . --fixed-fps 60 res://tests/match_test.tscn 2>&1 | tee match.log
+          code=${PIPESTATUS[0]}
+          if grep -q "SCRIPT ERROR" match.log; then echo "::error::Runtime script error"; exit 1; fi
+          { echo "### Play VS Bots tests"; grep "^RESULT" match.log; } >> "$GITHUB_STEP_SUMMARY" || true
+          exit $code
+
+      - name: Simulate bot matches
+        run: |
+          set -uo pipefail
+          SIM="5v5:tdm:*****:*****:2:3:2 duel-sh:tdm:striker:hawk:2:3:2 duel-nr:tdm:nova:raven:2:3:2 3v3:tdm:***:***:1:3:1 ffa16:ffa:********:********:2:2:1 ults:tdm+ult:*****:*****:3:2:1" \
+            timeout 1200 ~/godot/godot --headless --path . --fixed-fps 60 res://tests/bot_sim.tscn 2>&1 | tee sim.log
+          code=${PIPESTATUS[0]}
+          if grep -q "SCRIPT ERROR" sim.log; then echo "::error::Runtime script error"; exit 1; fi
+          { echo "### Bot simulation"; echo '```'; grep -E "^(===|  )" sim.log | cut -c1-230; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          exit $code
+
       # Exporting converts resources; this catches data that works in the project but not in the APK
       - name: Repeat the hero test on exported data
         run: |
@@ -111,6 +130,11 @@ jobs:
           code=$?
           grep -E "FAIL|RESULT|SCRIPT ERROR" exported.log || true
           if grep -q "SCRIPT ERROR" exported.log; then echo "::error::Script error with exported data"; exit 1; fi
+          [ $code -eq 0 ] || exit $code
+          timeout 900 ~/godot/godot --headless --main-pack /tmp/exported.zip --fixed-fps 60 res://tests/match_test.tscn > exported2.log 2>&1
+          code=$?
+          grep -E "FAIL|RESULT|SCRIPT ERROR" exported2.log || true
+          if grep -q "SCRIPT ERROR" exported2.log; then echo "::error::Script error with exported data"; exit 1; fi
           exit $code
 
       # The debug key is generated on GitHub and cached so updates install over older builds.
@@ -147,35 +171,36 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p build
-          timeout 900 ~/godot/godot --headless --path . --export-debug "Android" build/VINE-BIT-v0.3.0.apk 2>&1 | tee export.log
-          test -s build/VINE-BIT-v0.3.0.apk || { echo "::error::No APK was produced"; exit 1; }
+          timeout 900 ~/godot/godot --headless --path . --export-debug "Android" build/VINE-BIT-v0.4.0.apk 2>&1 | tee export.log
+          test -s build/VINE-BIT-v0.4.0.apk || { echo "::error::No APK was produced"; exit 1; }
 
       - name: Verify APK
         run: |
           set -euo pipefail
           bt="$ANDROID_HOME/build-tools/35.0.1"
-          "$bt/apksigner" verify --verbose build/VINE-BIT-v0.3.0.apk | head -8
-          "$bt/aapt2" dump badging build/VINE-BIT-v0.3.0.apk > badging.txt
+          "$bt/apksigner" verify --verbose build/VINE-BIT-v0.4.0.apk | head -8
+          "$bt/aapt2" dump badging build/VINE-BIT-v0.4.0.apk > badging.txt
           grep -E "^package|sdkVersion|targetSdkVersion|native-code|launchable" badging.txt
           grep -q "package: name='com.vinebit.game'" badging.txt
           # Godot declares its launcher entry on an activity-alias, which "badging" does not list
-          "$bt/aapt2" dump xmltree --file AndroidManifest.xml build/VINE-BIT-v0.3.0.apk > manifest.txt
+          "$bt/aapt2" dump xmltree --file AndroidManifest.xml build/VINE-BIT-v0.4.0.apk > manifest.txt
           grep -A40 -E "E: activity(-alias)? " manifest.txt | grep -E "E: activity|LAUNCHER|enabled|targetActivity" || true
           grep -q "android.intent.category.LAUNCHER" manifest.txt
-          unzip -l build/VINE-BIT-v0.3.0.apk > files.txt
+          unzip -l build/VINE-BIT-v0.4.0.apk > files.txt
           grep -q "lib/arm64-v8a/libgodot_android.so" files.txt
           grep -q "layout.json" files.txt
+          grep -q "tactics.json" files.txt
           {
-            echo "### VINE-BIT-v0.3.0.apk"
-            echo "- Size: $(du -h build/VINE-BIT-v0.3.0.apk | cut -f1)"
-            echo "- SHA-256: $(sha256sum build/VINE-BIT-v0.3.0.apk | cut -d' ' -f1)"
+            echo "### VINE-BIT-v0.4.0.apk"
+            echo "- Size: $(du -h build/VINE-BIT-v0.4.0.apk | cut -f1)"
+            echo "- SHA-256: $(sha256sum build/VINE-BIT-v0.4.0.apk | cut -d' ' -f1)"
             echo '```'; grep -E "^package|sdkVersion|native-code" badging.txt; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload VINE-BIT-v0.3.0.apk
+      - name: Upload VINE-BIT-v0.4.0.apk
         uses: actions/upload-artifact@v7
         with:
-          path: build/VINE-BIT-v0.3.0.apk
+          path: build/VINE-BIT-v0.4.0.apk
           archive: false
           if-no-files-found: error
           retention-days: 90
