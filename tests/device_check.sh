@@ -15,8 +15,14 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 sleep 20 # a late screen-size change restarts the activity and kills the engine while it starts
 adb logcat -G 4M; adb logcat -c
 adb install -r "$APK" || exit 1
-adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 || exit 1
-scene Lobby 120; sleep 12
+sleep 40
+# A freshly booted emulator can restart the activity once more; Godot then quits. Start again and say so.
+for try in 1 2 3; do
+  adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 || exit 1
+  for i in $(seq 1 60); do sleep 2; log | grep -q "scene ready: Lobby" && break 2; adb shell pidof $P > /dev/null || break; done
+  echo "NOTE  start $try did not reach the lobby"
+done
+scene Lobby 60; sleep 12
 adb shell input tap 1375 650                 # PLAY opens the match options
 sleep 6; adb shell input tap 1400 46         # CHOOSE HERO
 sleep 6; adb shell input tap 1400 46         # START MATCH, the team introduction follows
